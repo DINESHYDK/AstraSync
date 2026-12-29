@@ -2,14 +2,31 @@ import { destination, problemLink, record, sameTarget } from "./core.mjs";
 import { client } from "./github.mjs";
 
 const { local, session } = chrome.storage;
-chrome.action.onClicked.addListener((tab) => {
-  const link = problemLink(tab.url);
-  chrome.tabs.create({
-    url:
-      chrome.runtime.getURL("index.html") +
-      (link ? "#" + encodeURIComponent(link.url) : ""),
+chrome.runtime.onInstalled.addListener(async () => {
+  await chrome.contextMenus.removeAll();
+  chrome.contextMenus.create({
+    id: "capture",
+    title: "Save selected code in AstraSync",
+    contexts: ["selection"],
+    documentUrlPatterns: [
+      "https://*.leetcode.com/problems/*",
+      "https://*.takeuforward.org/*",
+      "https://takeuforward.com/*",
+    ],
   });
 });
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  const link = problemLink(info.pageUrl);
+  if (info.menuItemId !== "capture" || !link || !info.selectionText) return;
+  await session.set({
+    ["selection:" + tab.id]: { url: link.url, code: info.selectionText },
+  });
+  // A manually opened popup can recover the selection if Chrome blocks opening it.
+  await chrome.action.openPopup({ windowId: tab.windowId }).catch(() => {});
+});
+chrome.tabs.onRemoved.addListener((id) =>
+  session.remove(["draft:" + id, "selection:" + id]),
+);
 const alarm = "pending";
 async function schedule() {
   if (!(await chrome.alarms.get(alarm)))
@@ -75,6 +92,7 @@ async function handle(m) {
       throw Error(
         "This repository is public. Confirm public sharing below or choose a private one.",
       );
+    await client(target, token).checkWrite();
     target.private = privateRepo;
     target.repoId = repoId;
     await session.remove("token");
@@ -82,9 +100,9 @@ async function handle(m) {
     await session.set({ token });
     drain();
     return (
-      "Read access verified for " +
+      "Contents write access verified for " +
       target.repo +
-      ". Saving an attempt checks write access."
+      ". Branch rules still apply."
     );
   }
   if (m.type === "lock") {
@@ -105,7 +123,10 @@ async function handle(m) {
       throw Error("Already recorded in the last minute. See Journal.");
     await local.set({ [key(row.id)]: row });
     drain();
-    return "Saved locally. Check Journal for sync status.";
+    return {
+      message: "Saved locally. Check Journal for sync status.",
+      id: row.id,
+    };
   }
   if (m.type === "retry") {
     const result = await drain();
@@ -126,8 +147,34 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   chain = chain
     .then(() => handle(m))
     .then(
-      (message) => reply({ message }),
+      (message) => reply(typeof message === "string" ? { message } : message),
       (e) => reply({ error: e.message }),
     );
   return true;
 });
+
+async function badge() {
+  const pending = (await all()).filter((r) => r.status === "queued");
+  const { token } = await session.get("token");
+  const error = pending.some((r) => r.error);
+  const text = error ? "!" : pending.length ? String(pending.length) : "";
+  await chrome.action.setBadgeBackgroundColor({
+    color: error ? "#AC371D" : "#145746",
+  });
+  await chrome.action.setBadgeText({ text });
+  await chrome.action.setTitle({
+    title: pending.length
+      ? "AstraSync · " +
+        pending.length +
+        " queued" +
+        (!token ? " · paused" : error ? " · check Journal" : "")
+      : "Save practice in AstraSync",
+  });
+}
+chrome.storage.onChanged.addListener((changes) => {
+  if (
+    Object.keys(changes).some((k) => k.startsWith("attempt:") || k === "token")
+  )
+    badge();
+});
+badge();

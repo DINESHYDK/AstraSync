@@ -9,7 +9,7 @@ let target,
   rows = [],
   week = [],
   view;
-const original = problemLink(decodeURIComponent(location.hash.slice(1)));
+const original = problemLink(location.hash.slice(1));
 let dark =
   (await local.get("dark")).dark ??
   matchMedia("(prefers-color-scheme:dark)").matches;
@@ -145,6 +145,51 @@ function draw() {
     node("strong", n, div);
     node("p", label, div);
   }
+  const chart = $("#activity");
+  chart.replaceChildren();
+  const buckets = Array.from({ length: 7 }, (_, i) => {
+    const end = Date.now() - (6 - i) * 86400000;
+    return {
+      end,
+      count: week.filter(
+        (r) =>
+          Date.parse(r.created) > end - 86400000 &&
+          Date.parse(r.created) <= end,
+      ).length,
+    };
+  });
+  const max = Math.max(1, ...buckets.map((b) => b.count));
+  for (const { end, count } of buckets) {
+    const item = node("div", "", chart);
+    node("strong", count, item);
+    const bar = node("div", "", item);
+    bar.style.height = 4 + (42 * count) / max + "px";
+    node(
+      "small",
+      new Date(end).toLocaleDateString(undefined, { weekday: "short" }),
+      item,
+    );
+  }
+  const independent = week.filter(
+    (r) => r.assistance === "Independently",
+  ).length;
+  const unknown = week.filter(
+    (r) => r.assistance === "Assistance unknown",
+  ).length;
+  $("#insight").textContent =
+    "Rolling 24-hour totals · " +
+    independent +
+    " independent · " +
+    (week.length - independent - unknown) +
+    " assisted · " +
+    unknown +
+    " unspecified";
+  const pending = rows.filter((r) => r.status === "queued");
+  $("#pending").textContent = pending.length
+    ? pending.length +
+      " pending across all destinations. Retry sends only matching entries."
+    : "All local attempts are synced.";
+  if (!rows.length) $("#pending").textContent = "No attempts saved yet.";
   $("#export").disabled = !week.length;
   $("#retry").disabled = !rows.some((r) => r.status === "queued");
   const search = $("#search").value.toLowerCase(),
@@ -308,4 +353,10 @@ $("#export").onclick = () =>
   );
 chrome.storage.onChanged.addListener(refresh);
 await refresh();
-show(target ? "save" : "settings");
+show(
+  location.hash === "#settings" || !target
+    ? "settings"
+    : location.hash === "#journal"
+      ? "journal"
+      : "save",
+);

@@ -1,0 +1,194 @@
+import { problemLink, languages, sameTarget } from "./core.mjs";
+const $ = (s) => document.querySelector(s);
+const { local, session } = chrome.storage;
+const form = $("#capture"),
+  f = form.elements;
+const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+const draftKey = "draft:" + tab.id,
+  selectionKey = "selection:" + tab.id;
+const link = problemLink(tab.url);
+const { target, dark, language } = await local.get([
+  "target",
+  "dark",
+  "language",
+]);
+const memory = await session.get([draftKey, selectionKey, "token"]);
+const unlocked = !!memory.token;
+document.documentElement.classList.toggle(
+  "dark",
+  dark ?? matchMedia("(prefers-color-scheme:dark)").matches,
+);
+const openPage = (section) =>
+  chrome.tabs.create({
+    url: chrome.runtime.getURL("index.html") + "#" + section,
+  });
+$("#settings").onclick = $("#connect").onclick = () => openPage("settings");
+$("#journal").onclick = () => openPage("journal");
+function status(text, error = false) {
+  $("#status").hidden = !text;
+  $("#status").textContent = text;
+  $("#status").classList.toggle("error", error);
+}
+function toggleLink(show) {
+  $("#urlField").hidden = !show;
+  $("#link").textContent = show ? "Hide link" : "Edit link";
+  $("#link").setAttribute("aria-expanded", String(show));
+}
+$("#link").onclick = () => toggleLink($("#urlField").hidden);
+function identify() {
+  const problem = problemLink(f.url.value);
+  $("#platform").textContent = problem?.platform || "Quick save";
+  if (problem && (!f.title.value || f.title.value === f.title.dataset.auto)) {
+    f.title.value = f.title.dataset.auto = problem.title.replace(/\b\w/g, (c) =>
+      c.toUpperCase(),
+    );
+  }
+}
+function lines() {
+  $("#lines").textContent = f.code.value
+    ? f.code.value.split("\n").length + " lines"
+    : "Ctrl + V";
+}
+f.url.oninput = identify;
+function fields() {
+  return Object.fromEntries(new FormData(form));
+}
+let savedId;
+async function init() {
+  if (!target) {
+    $("#destination").textContent = "One place for your practice";
+    $("#welcome").hidden = false;
+    return;
+  }
+  $("#destination").textContent =
+    (target.private ? "Private" : "PUBLIC") +
+    " · " +
+    target.repo +
+    " / " +
+    target.branch +
+    " / " +
+    target.folder;
+  form.hidden = false;
+  for (const ext of languages)
+    f.language.add(
+      new Option(
+        {
+          cpp: "C++",
+          py: "Python",
+          js: "JavaScript",
+          ts: "TypeScript",
+          cs: "C#",
+          rs: "Rust",
+          kt: "Kotlin",
+        }[ext] || ext,
+        ext,
+      ),
+    );
+  f.language.value = language || "cpp";
+  f.url.value = link?.url || "";
+  identify();
+  const draft = memory[draftKey],
+    selection = memory[selectionKey];
+  if (draft && draft.page === link?.url && sameTarget(draft.target, target)) {
+    for (const [key, value] of Object.entries(draft.data)) {
+      if (key === "revision") f.revision.checked = true;
+      else f[key].value = value;
+    }
+    form.querySelector("details").open = !!(f.notes.value || f.topic.value);
+    identify();
+  }
+  if (selection && link && selection.url === link.url) {
+    f.code.value = selection.code;
+    await session.remove(selectionKey);
+    remember();
+    status("Check the selected code and indentation before saving.");
+  }
+  toggleLink(!problemLink(f.url.value));
+  lines();
+  $("#public").hidden = target.private;
+  $("#publish").required = !target.private;
+  if (!unlocked) {
+    status("Sync paused. Save locally or reconnect in Settings.");
+    $("#save").textContent = "Save to queue";
+  }
+  if (!f.title.value) f.url.focus();
+  else if (!f.code.value) f.code.focus();
+  else f.verdict.focus();
+}
+function remember() {
+  if (!savedId)
+    session.set({ [draftKey]: { page: link?.url, target, data: fields() } });
+}
+form.oninput = () => {
+  lines();
+  remember();
+};
+form.onkeydown = (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+    e.preventDefault();
+    form.requestSubmit();
+  }
+};
+async function result() {
+  const key = "attempt:" + savedId;
+  const row = (await local.get(key))[key];
+  if (!row) return;
+  const synced = row.status === "synced";
+  $("#result").textContent = synced
+    ? "Synced to GitHub"
+    : row.error
+      ? "Upload needs attention"
+      : "Saved to queue";
+  $("#message").textContent =
+    row.error || row.title + " · " + row.verdict + " · " + row.target.repo;
+  $("#commit").hidden = !synced;
+  if (synced)
+    $("#commit").href =
+      "https://github.com/" + row.target.repo + "/commit/" + row.commit;
+  $("#retry").hidden = synced;
+  $("#retry").textContent = unlocked ? "Retry sync" : "Reconnect";
+}
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  if ($("#save").disabled) return;
+  const data = fields();
+  $("#save").disabled = true;
+  try {
+    const reply = await chrome.runtime.sendMessage({
+      type: "save",
+      data,
+      target,
+    });
+    if (reply.error) throw Error(reply.error);
+    savedId = reply.id;
+    form.hidden = true;
+    $("#done").hidden = false;
+    status("");
+    await session.remove(draftKey);
+    await local.set({ language: data.language });
+    await result();
+  } catch (err) {
+    status(err.message, true);
+    if (!problemLink(f.url.value)) toggleLink(true);
+    window.scrollTo(0, 0);
+  } finally {
+    $("#save").disabled = false;
+  }
+};
+$("#again").onclick = () => location.reload();
+$("#retry").onclick = async () => {
+  if (!unlocked) return openPage("settings");
+  $("#retry").disabled = true;
+  try {
+    const reply = await chrome.runtime.sendMessage({ type: "retry" });
+    await result();
+    if (!$("#retry").hidden)
+      status(reply.error || reply.message, !!reply.error);
+  } finally {
+    $("#retry").disabled = false;
+  }
+};
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes["attempt:" + savedId]) result();
+});
+await init();

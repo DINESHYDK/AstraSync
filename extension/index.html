@@ -45,12 +45,12 @@
 <label>Fine-grained access token<input type="password" name="token" required autocomplete="off" placeholder="github_pat_…"></label>
 <p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token ↗</a> for only this repository. Set Contents to Read and write. The token stays in Chrome session memory. Reconnect after restarting Chrome.</p>
 <label class="check"><input name="publicOK" type="checkbox"> Allow publishing my code and notes to a public repository</label>
-<div class="line"><p>Connecting resumes matching queued uploads.</p><button class="primary">Verify & connect →</button></div>
+<div class="line"><p>Checks write access with an unattached Git object. No test commit. Connecting resumes matching uploads.</p><button class="primary">Verify & connect →</button></div>
 </form>
 </section>
 <section id="journal" hidden>
 <div class="card"><div class="line"><h2>Last seven days</h2><button id="export">Export Markdown ↓</button></div>
-<div id="stats"></div></div>
+<div id="stats"></div><div id="activity" aria-label="Attempts over the last seven days"></div><p id="insight"></p><p id="pending"></p></div>
 <div class="card"><div class="line"><h2>Local history</h2><button id="retry">Retry sync ↻</button></div>
 <div class="pair"><input id="search" type="search" placeholder="Find a problem or topic" aria-label="Search journal"><select id="filter" aria-label="Filter journal"><option>All attempts</option><option>Review later</option><option>Queued</option><option>Synced</option><option>Accepted</option></select></div>
 <div id="entries"></div></div>

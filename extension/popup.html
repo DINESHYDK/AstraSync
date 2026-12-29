@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AstraSync · Quick save</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="popup.css">
+<script type="module" src="popup.js"></script>
+</head>
+<body>
+<div class="top"><img width="30" height="30" src="48.png" alt=""><strong>AstraSync</strong><button id="journal">Journal ↗</button><button id="settings" aria-label="Open settings" title="Settings">⚙</button></div>
+<div class="banner"><b id="platform">Quick save</b><div id="destination"></div></div>
+<div id="welcome" hidden>
+<h2>Where should we save?</h2>
+<p>Connect a GitHub repository, then open AstraSync on a LeetCode or Take U Forward problem.</p>
+<button id="connect" class="primary">Connect GitHub ↗</button>
+</div>
+<div id="status" role="status" hidden></div>
+<form id="capture" hidden>
+<div class="group"><label>Problem<input name="title" maxlength="110" required placeholder="Problem name"></label><button id="link" type="button" aria-expanded="false">Edit link</button></div>
+<label id="urlField">Problem URL<input type="url" name="url" maxlength="500" required placeholder="LeetCode or Take U Forward link"></label>
+<div class="group"><label>Result<select name="verdict" required><option value="">Choose result</option><option>Accepted</option><option>Wrong answer</option><option>Time limit</option><option>Runtime error</option><option>Compile error</option><option>Memory limit</option><option>Unfinished</option></select></label>
+<label>Language<select name="language"></select></label></div>
+<div class="line"><label for="code">Your code</label><span id="lines"></span></div>
+<textarea id="code" name="code" required maxlength="150000" rows="4" spellcheck="false" placeholder="Paste code here · Ctrl + V"></textarea>
+<details><summary>Any notes? <small>optional</small></summary>
+<label>Topic<input name="topic" maxlength="80" placeholder="Arrays"></label>
+<div class="group"><label>Help used<select name="assistance"><option>Assistance unknown</option><option>Independently</option><option>With a hint</option><option>With an editorial</option><option>With AI</option><option>With a mentor</option></select></label>
+<label>Confidence<select name="confidence"><option>Confidence unknown</option><option>Still learning</option><option>Getting there</option><option>Can explain it</option></select></label></div>
+<textarea name="notes" rows="2" maxlength="4000" aria-label="Reflection" placeholder="What clicked? What should you revisit?"></textarea>
+</details>
+<label class="check" id="public" hidden><input type="checkbox" id="publish">Publish code and notes publicly</label>
+<div class="actions"><label class="check"><input name="revision" type="checkbox">Review later</label>
+<button id="save" class="primary" title="Ctrl + Enter">Save & sync ↗</button></div>
+</form>
+<div id="done" hidden><h2 id="result"></h2><p id="message"></p><a id="commit" hidden target="_blank" rel="noopener">View commit ↗</a>
+<div class="line"><button id="again">Another attempt</button><button id="retry" class="primary">Retry sync</button></div></div>
+</body></html>

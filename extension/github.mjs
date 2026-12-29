@@ -25,17 +25,20 @@ export function client(target, token, send = fetch) {
         typeof body?.message === "string"
           ? body.message.replaceAll(token, "[redacted]").slice(0, 350)
           : "";
-      const stage = route.startsWith("/git/refs/")
-        ? "Update branch"
-        : route === "/git/trees"
-          ? "Write files"
-          : route === "/git/commits"
-            ? "Create commit"
-            : route.startsWith("/git/commits/")
-              ? "Read commit"
-              : route.startsWith("/git/ref/")
-                ? "Read branch"
-                : "Read repository";
+      const stage =
+        route === "/git/blobs"
+          ? "Verify write access"
+          : route.startsWith("/git/refs/")
+            ? "Update branch"
+            : route === "/git/trees"
+              ? "Write files"
+              : route === "/git/commits"
+                ? "Create commit"
+                : route.startsWith("/git/commits/")
+                  ? "Read commit"
+                  : route.startsWith("/git/ref/")
+                    ? "Read branch"
+                    : "Read repository";
       const limited =
         res.status === 429 ||
         (res.status === 403 &&
@@ -102,5 +105,13 @@ export function client(target, token, send = fetch) {
     await api("/git/refs/" + ref, "PATCH", { sha: commit.sha, force: false });
     return commit.sha;
   }
-  return { verify, sync };
+  async function checkWrite() {
+    // A constant, unreferenced blob exercises Contents write permission without changing a ref.
+    const blob = await api("/git/blobs", "POST", {
+      content: "AstraSync permission check",
+      encoding: "utf-8",
+    });
+    if (!blob.sha) throw Error("GitHub did not confirm write access.");
+  }
+  return { verify, sync, checkWrite };
 }
