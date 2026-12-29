@@ -279,8 +279,19 @@ attempt.onsubmit = async (e) => {
   $("#submit").disabled = false;
 };
 $("#lock").onclick = () => request({ type: "lock" });
-$("#retry").onclick = () =>
-  unlocked ? request({ type: "retry" }) : show("settings");
+$("#retry").onclick = async () => {
+  if (!unlocked) return show("settings");
+  const retry = $("#retry");
+  retry.disabled = true;
+  retry.textContent = "Retrying…";
+  notice("Checking pending uploads…");
+  try {
+    await request({ type: "retry" });
+  } finally {
+    retry.textContent = "Retry sync ↻";
+    draw();
+  }
+};
 $("#search").oninput = draw;
 $("#filter").onchange = draw;
 function download(name, text) {

@@ -31,6 +31,11 @@ const executablePath = process.env.CHROMIUM_PATH || chromium.executablePath();
       globalThis.calls = [];
       globalThis.fetch = async (url, opt) => {
         if (globalThis.offline) throw Error("Offline");
+        if (globalThis.denied && url.endsWith("/git/trees"))
+          return Response.json(
+            { message: "Resource not accessible by personal access token" },
+            { status: 403 },
+          );
         calls.push([url, opt.method]);
         let val = url.includes("/git/ref/")
           ? { object: { sha: "head" } }
@@ -52,8 +57,25 @@ const executablePath = process.env.CHROMIUM_PATH || chromium.executablePath();
     await page.click("[name=revision]");
     await page.click("summary");
     await page.fill("[name=notes]", "Remember this");
+    await sw.evaluate(() => {
+      globalThis.denied = true;
+    });
     await page.click("#submit");
+    await page.getByText(/Write files · GitHub 403/).waitFor();
+    await page.click("#retry");
+    await page
+      .locator("#notice.error")
+      .filter({ hasText: "Contents → Read and write" })
+      .waitFor();
+    await sw.evaluate(() => {
+      globalThis.denied = false;
+    });
+    await page.click("#retry");
     await page.getByText(/SYNCED ·/).waitFor();
+    await page
+      .locator("#notice")
+      .filter({ hasText: "Synced 1 attempt" })
+      .waitFor();
     assert.equal(
       await sw.evaluate(() => calls.filter((c) => c[1] === "PATCH").length),
       1,

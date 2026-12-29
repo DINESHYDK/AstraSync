@@ -26,32 +26,41 @@ const all = async () =>
   Object.entries(await local.get(null))
     .filter(([k]) => k.startsWith("attempt:"))
     .map(([, v]) => v);
-let running = false;
-async function drain() {
-  if (running) return;
-  running = true;
-  try {
-    for (;;) {
-      const { target } = await local.get("target");
-      const { token } = await session.get("token");
-      if (!token || !target) return;
-      const row = (await all())
-        .filter((r) => r.status === "queued" && sameTarget(target, r.target))
-        .sort((a, b) => a.created.localeCompare(b.created))[0];
-      if (!row) return;
-      try {
-        row.commit = await client(target, token).sync(row);
-        row.status = "synced";
-        delete row.error;
-        delete row.code;
-      } catch (err) {
-        row.error = err.message;
-      }
-      await local.set({ [key(row.id)]: row });
-      if (row.error) return;
+let running;
+function drain() {
+  if (!running)
+    running = upload().finally(() => {
+      running = null;
+    });
+  return running;
+}
+async function upload() {
+  let count = 0;
+  for (;;) {
+    const { target } = await local.get("target");
+    const { token } = await session.get("token");
+    if (!token || !target)
+      return { error: "Reconnect in Settings to resume uploads." };
+    const row = (await all())
+      .filter((r) => r.status === "queued" && sameTarget(target, r.target))
+      .sort((a, b) => a.created.localeCompare(b.created))[0];
+    if (!row)
+      return {
+        message: count
+          ? "Synced " + count + " attempt(s) to " + target.repo + "."
+          : "No pending uploads for this destination. Check the repository, branch and folder.",
+      };
+    try {
+      row.commit = await client(target, token).sync(row);
+      row.status = "synced";
+      delete row.error;
+      delete row.code;
+    } catch (err) {
+      row.error = err.message;
     }
-  } finally {
-    running = false;
+    await local.set({ [key(row.id)]: row });
+    if (row.error) return { error: row.error };
+    count++;
   }
 }
 async function handle(m) {
@@ -72,7 +81,11 @@ async function handle(m) {
     await local.set({ target });
     await session.set({ token });
     drain();
-    return "Connected to " + target.repo;
+    return (
+      "Read access verified for " +
+      target.repo +
+      ". Saving an attempt checks write access."
+    );
   }
   if (m.type === "lock") {
     await session.remove("token");
@@ -95,8 +108,9 @@ async function handle(m) {
     return "Saved locally. Check Journal for sync status.";
   }
   if (m.type === "retry") {
-    drain();
-    return "Checking pending uploads…";
+    const result = await drain();
+    if (result.error) throw Error(result.error);
+    return result.message;
   }
   if (m.type === "remove") {
     if (running) throw Error("Wait until the upload finishes.");

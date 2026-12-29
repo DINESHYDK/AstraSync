@@ -20,17 +20,48 @@ export function client(target, token, send = fetch) {
       signal: AbortSignal.timeout(15000),
     });
     if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      const detail =
+        typeof body?.message === "string"
+          ? body.message.replaceAll(token, "[redacted]").slice(0, 350)
+          : "";
+      const stage = route.startsWith("/git/refs/")
+        ? "Update branch"
+        : route === "/git/trees"
+          ? "Write files"
+          : route === "/git/commits"
+            ? "Create commit"
+            : route.startsWith("/git/commits/")
+              ? "Read commit"
+              : route.startsWith("/git/ref/")
+                ? "Read branch"
+                : "Read repository";
+      const limited =
+        res.status === 429 ||
+        (res.status === 403 &&
+          (res.headers.get("x-ratelimit-remaining") === "0" ||
+            res.headers.has("retry-after") ||
+            /rate limit/i.test(detail)));
       const messages = {
         401: "Token invalid or expired.",
-        403: "Check Contents write permission, branch rules or API limits.",
+        403:
+          "Select " +
+          target.repo +
+          " in the token settings and grant Contents → Read and write. Reconnect in Settings.",
         404: "Check repository, branch and token access.",
         409: "Branch conflict or empty repository. Initialise it with a README.",
         422: "Branch moved or write rejected. Check branch rules and retry.",
         429: "GitHub rate limit. Retry later.",
       };
+      const hint = limited
+        ? messages[429]
+        : /protected branch|rule violations|GH006|GH013/i.test(detail)
+          ? "Choose a branch that allows direct pushes."
+          : messages[res.status];
       throw Error(
-        messages[res.status] ||
-          "GitHub returned " + res.status + ". Retry later.",
+        [stage + " · GitHub " + res.status, detail, hint]
+          .filter(Boolean)
+          .join(" — "),
       );
     }
     return res.json();
