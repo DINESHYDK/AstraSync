@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "120",
+  "name": "AstraSync",
+  "description": "Record coding practice, notes and revision bookmarks. Sync your own code to a GitHub repository you choose.",
+  "version": "0.1.0",
+  "permissions": ["storage", "alarms", "activeTab"],
+  "host_permissions": ["https://api.github.com/*"],
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "action": { "default_title": "Save practice in AstraSync" },
+  "icons": { "16": "16.png", "48": "48.png", "128": "128.png" },
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+S" } }
+  }
+}

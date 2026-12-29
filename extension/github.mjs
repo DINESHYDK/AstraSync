@@ -1,0 +1,75 @@
+import { files } from "./core.mjs";
+
+export function client(target, token, send = fetch) {
+  if (!token) throw Error("Unlock GitHub with a token in Settings.");
+  const base = "https://api.github.com/repos/" + target.repo;
+  const ref =
+    "heads/" + target.branch.split("/").map(encodeURIComponent).join("/");
+  async function api(route, method = "GET", data) {
+    const res = await send(base + route, {
+      method,
+      headers: {
+        Authorization: "Bearer " + token,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json",
+      },
+      body: data && JSON.stringify(data),
+      redirect: "error",
+      credentials: "omit",
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) {
+      const messages = {
+        401: "Token invalid or expired.",
+        403: "Check Contents write permission, branch rules or API limits.",
+        404: "Check repository, branch and token access.",
+        409: "Branch conflict or empty repository. Initialise it with a README.",
+        422: "Branch moved or write rejected. Check branch rules and retry.",
+        429: "GitHub rate limit. Retry later.",
+      };
+      throw Error(
+        messages[res.status] ||
+          "GitHub returned " + res.status + ". Retry later.",
+      );
+    }
+    return res.json();
+  }
+  async function verify() {
+    const repo = await api("");
+    if (repo.archived || repo.permissions?.push === false)
+      throw Error("Choose a writable repository.");
+    const head = await api("/git/ref/" + ref);
+    if (!head.object?.sha) throw Error("Branch unavailable.");
+    return {
+      private: repo.private === true,
+      sha: head.object.sha,
+      repoId: repo.id,
+    };
+  }
+  async function sync(entry) {
+    const info = await verify();
+    if (
+      info.repoId !== entry.target.repoId ||
+      info.private !== entry.target.private
+    )
+      throw Error(
+        "Repository identity or visibility changed. Check settings before sharing.",
+      );
+    const parent = await api("/git/commits/" + info.sha);
+    const tree = await api("/git/trees", "POST", {
+      base_tree: parent.tree.sha,
+      tree: files(entry),
+    });
+    // A retry after a lost success response creates no extra commit.
+    if (tree.sha === parent.tree.sha) return info.sha;
+    const commit = await api("/git/commits", "POST", {
+      message: entry.platform + " · " + entry.verdict + " · " + entry.title,
+      tree: tree.sha,
+      parents: [info.sha],
+    });
+    await api("/git/refs/" + ref, "PATCH", { sha: commit.sha, force: false });
+    return commit.sha;
+  }
+  return { verify, sync };
+}

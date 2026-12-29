@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AstraSync · Practice journal</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><img src="48.png" width="36" height="36" alt="">AstraSync</div>
+<nav><button data-view="save">Quick save</button><button data-view="journal">Journal</button><button data-view="settings">Settings</button></nav>
+<button id="theme" title="Toggle light and dark" aria-label="Toggle light and dark">◐</button>
+</div></header>
+<main class="wrap">
+<div class="hero"><div class="eyebrow" id="eyebrow">PRACTICE JOURNAL</div><h1 id="headline">Save an attempt</h1>
+<button id="connection" data-view="settings">Choose a repository →</button></div>
+<p id="notice" role="status" hidden></p>
+<section id="save">
+<form id="attempt" class="card">
+<div class="line"><h2>Problem</h2><span class="tag" id="platform">LeetCode / TUF</span></div>
+<div class="pair">
+<label>Problem link<input type="url" name="url" required placeholder="https://leetcode.com/problems/…" maxlength="500"></label>
+<label>Problem name<input name="title" required maxlength="110" placeholder="Two Sum"></label></div>
+<div class="trio"><label>Topic <small>optional</small><input name="topic" maxlength="80" placeholder="Arrays"></label>
+<label>Language<select name="language"></select></label>
+<label>Result<select name="verdict" required><option value="">Choose result</option><option>Accepted</option><option>Wrong answer</option><option>Time limit</option><option>Runtime error</option><option>Compile error</option><option>Memory limit</option><option>Unfinished</option></select></label></div>
+<label>Your code<textarea spellcheck="false" name="code" maxlength="150000" rows="7" required placeholder="Paste your own solution or attempt here"></textarea></label>
+<details><summary>Any notes? <small>optional</small></summary>
+<div class="pair"><label>How did you solve it?<select name="assistance"><option>Assistance unknown</option><option>Independently</option><option>With a hint</option><option>With an editorial</option><option>With AI</option><option>With a mentor</option></select></label>
+<label>Confidence<select name="confidence"><option>Confidence unknown</option><option>Still learning</option><option>Getting there</option><option>Can explain it</option></select></label></div>
+<label>Reflection<textarea name="notes" rows="3" maxlength="4000" placeholder="What clicked? Where did you get stuck?"></textarea></label></details>
+<div class="line"><label class="check"><input type="checkbox" name="revision"> Review later</label><button class="primary" id="submit">Save & sync ↗</button></div>
+<p id="where"></p>
+</form>
+</section>
+<section id="settings" hidden>
+<form id="setup" class="card">
+<div class="line"><h2>GitHub destination</h2><button type="button" id="lock">Pause sync</button></div>
+<p>Choose an existing repository with at least one commit. A private practice repository keeps your code and reflections personal.</p>
+<label>Repository URL or owner/repository<input name="repo" required placeholder="https://github.com/your-name/practice.git"></label>
+<div class="pair"><label>Branch<input name="branch" required value="main"></label>
+<label>Folder inside your repository<input required name="folder" value="DSA/submissions"></label></div>
+<label>Fine-grained access token<input type="password" name="token" required autocomplete="off" placeholder="github_pat_…"></label>
+<p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token ↗</a> for only this repository. Set Contents to Read and write. The token stays in Chrome session memory. Reconnect after restarting Chrome.</p>
+<label class="check"><input name="publicOK" type="checkbox"> Allow publishing my code and notes to a public repository</label>
+<div class="line"><p>Connecting resumes matching queued uploads.</p><button class="primary">Verify & connect →</button></div>
+</form>
+</section>
+<section id="journal" hidden>
+<div class="card"><div class="line"><h2>Last seven days</h2><button id="export">Export Markdown ↓</button></div>
+<div id="stats"></div></div>
+<div class="card"><div class="line"><h2>Local history</h2><button id="retry">Retry sync ↻</button></div>
+<div class="pair"><input id="search" type="search" placeholder="Find a problem or topic" aria-label="Search journal"><select id="filter" aria-label="Filter journal"><option>All attempts</option><option>Review later</option><option>Queued</option><option>Synced</option><option>Accepted</option></select></div>
+<div id="entries"></div></div>
+</section>
+<footer>AstraSync · Personal practice journal · Results are self-reported</footer>
+</main></body></html>
