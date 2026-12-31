@@ -121,3 +121,7 @@ Your code is unchanged, with a short comment on top:
 **To update:** download the new ZIP, replace the files in the same folder and click reload on the extensions page. Don't remove the extension, because that clears your Journal. Your GitHub files stay either way.
 
 Everything else, including manual modes and tests, is in the [detailed guide](docs/GUIDE.md).
+
+## Licence
+
+[MIT](LICENSE). You can use, change and share AstraSync, as long as you keep the licence notice.
