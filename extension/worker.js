@@ -1,4 +1,10 @@
-import { destination, problemLink, record, sameTarget } from "./core.mjs";
+import {
+  destination,
+  problemLink,
+  record,
+  sameTarget,
+  uniquePath,
+} from "./core.mjs";
 import {
   tufSubmit,
   tufSites,
@@ -25,7 +31,9 @@ const restored = (async () => {
 })();
 chrome.runtime.onStartup.addListener(() => restored.then(drain));
 
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  if (reason === "install" && !(await local.get("target")).target)
+    await chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
   const { reopenSettingsAt } = await local.get("reopenSettingsAt");
   if (reopenSettingsAt) {
     await local.remove("reopenSettingsAt");
@@ -252,6 +260,7 @@ async function handle(m) {
       )
     )
       throw Error("Already recorded in the last minute. See Journal.");
+    row.path = uniquePath(row, await all());
     await local.set({ [key(row.id)]: row });
     drain();
     return {
@@ -625,6 +634,7 @@ async function finalize(id, action, fields = {}) {
     new Date(row.created),
   );
   updated.id = id;
+  updated.path = uniquePath(updated, await all());
   await local.set({ [slot]: updated });
   drain();
   return "Saved";

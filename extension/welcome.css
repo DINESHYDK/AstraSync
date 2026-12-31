@@ -1,0 +1,403 @@
+.guide section {
+  display: grid;
+  gap: 16px;
+  padding: 28px 30px;
+}
+h1 {
+  font-size: 23px;
+  font-weight: 650;
+  letter-spacing: -0.5px;
+  line-height: 1.25;
+}
+h1:focus {
+  outline: none;
+}
+.guide section > p,
+.intro p {
+  color: var(--ink-secondary);
+}
+.guide section > p b,
+.tip b {
+  color: var(--ink);
+}
+.guide p.muted {
+  color: var(--ink-muted);
+  font-size: 12.5px;
+}
+code {
+  font: 12px var(--mono);
+}
+ol,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+#steps {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-bottom: 18px;
+  list-style: none;
+}
+#steps li {
+  padding-top: 7px;
+  border-top: 3px solid var(--border-strong);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+#steps .past {
+  border-color: var(--ok);
+}
+#steps [aria-current] {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+.intro {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.intro p {
+  margin-top: 8px;
+}
+/* Plays once: the line draws, the star lands, then two saves reach it. */
+#logo {
+  flex: none;
+  padding: 0;
+  border-radius: 24px;
+}
+#logo:hover:not(:disabled) {
+  background: none;
+}
+#logo svg {
+  display: block;
+}
+#logo .tile {
+  fill: #141417;
+  stroke: #4a4a55;
+  stroke-width: 4;
+  transform-origin: center;
+  animation: tile 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+#logo .line {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: draw 0.5s 0.4s ease-out both;
+}
+#logo .star {
+  fill: #fff;
+  transform-origin: center;
+  animation:
+    land 0.6s 0.8s cubic-bezier(0.2, 1.5, 0.4, 1) both,
+    pulse 0.4s 2.2s ease-out,
+    pulse 0.4s 2.9s ease-out;
+}
+#logo .commit {
+  fill: #34d399;
+  opacity: 0;
+  animation: travel 0.7s 1.6s ease-in;
+}
+#logo .second {
+  animation-delay: 2.3s;
+}
+@keyframes tile {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes draw {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+  1% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-90deg);
+  }
+}
+@keyframes pulse {
+  40% {
+    fill: #34d399;
+    transform: scale(1.14);
+  }
+}
+@keyframes travel {
+  15%,
+  90% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(44px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #logo * {
+    animation: none !important;
+  }
+}
+.flow,
+.columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.columns {
+  grid-template-columns: 1fr 1fr;
+}
+.flow {
+  counter-reset: step;
+  list-style: none;
+}
+.flow li {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  counter-increment: step;
+}
+.flow li::before {
+  content: counter(step);
+  font: 12px var(--mono);
+  color: var(--ink-muted);
+}
+.flow b,
+.flow span {
+  display: block;
+  font-size: 13px;
+}
+.flow b,
+.guide b {
+  font-weight: 600;
+}
+.flow span {
+  color: var(--ink-muted);
+  font-size: 12.5px;
+}
+.yes,
+.no {
+  margin-top: 6px;
+  list-style: none;
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+.yes li::before {
+  content: "✓ ";
+  color: var(--ok);
+}
+.no li::before {
+  content: "✕ ";
+  color: var(--ink-muted);
+}
+.button {
+  justify-self: start;
+  padding: 8px 16px;
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.button:hover {
+  background: var(--primary-hover);
+  color: var(--primary-ink);
+}
+.button.plain {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--ink-secondary);
+}
+.form {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.form > * {
+  padding: 9px 14px;
+}
+.form dt {
+  color: var(--ink-secondary);
+}
+.form > :nth-child(n + 3) {
+  border-top: 1px solid var(--border);
+}
+.form dd {
+  font-weight: 600;
+}
+.form small {
+  margin-left: 6px;
+}
+.form .you {
+  background: var(--warn-soft);
+}
+.form dt.you {
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+.tip {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  font-size: 13px;
+}
+.guide details {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.guide summary {
+  padding: 8px 14px;
+}
+.drawer {
+  padding: 2px 14px 12px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+.drawer ul {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+}
+#connect {
+  display: grid;
+  gap: 14px;
+}
+#connect .primary {
+  justify-self: start;
+}
+.guide .check {
+  align-items: flex-start;
+}
+.guide .check input {
+  margin-top: 3px;
+}
+.done {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--ok);
+  border-radius: 10px;
+}
+.done div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.done p {
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+}
+#agree {
+  font-size: 13px;
+}
+.try {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 22px;
+  align-items: center;
+}
+.mock {
+  position: relative;
+  display: grid;
+  gap: 11px;
+  overflow: hidden;
+  padding: 16px 14px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+.mock i {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 80%;
+  height: 3px;
+  background: var(--ink);
+}
+.mock .head {
+  flex-wrap: nowrap;
+}
+.mock b,
+.mock b + small {
+  display: block;
+}
+.mock .verdicts > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 12px;
+}
+.mock .verdicts .on {
+  border-color: var(--border-strong);
+  background: var(--surface-subtle);
+  font-weight: 600;
+}
+.mock .note {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.mock .save {
+  padding: 5px 11px;
+  border-radius: 7px;
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.notes {
+  display: grid;
+  gap: 9px;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+.notes b {
+  color: var(--ink);
+}
+.guide > .bar {
+  padding: 12px 18px;
+}
+#back:disabled {
+  visibility: hidden;
+}
+@media (max-width: 600px) {
+  .flow,
+  .columns,
+  .try {
+    grid-template-columns: 1fr;
+  }
+  .guide section {
+    padding: 22px 18px;
+  }
+  .form {
+    grid-template-columns: 118px 1fr;
+  }
+  #steps li {
+    font-size: 0;
+  }
+}

@@ -1,7 +1,17 @@
 body {
-  width: 376px;
-  background: var(--surface);
+  width: 384px;
+  padding: 8px;
+  background: var(--bg);
   font-size: 13px;
+}
+/* The browser draws the outer frame, so the rounded shape sits inside it. */
+.card {
+  position: relative;
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 #timer {
   position: absolute;

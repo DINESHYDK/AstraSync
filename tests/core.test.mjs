@@ -66,7 +66,8 @@ test("normalizes supported links and rejects unrelated pages", () => {
 test("atomic source and metadata, no repository credentials", async () => {
   const entry = await record(data, t);
   const [code, meta] = files(entry);
-  assert.equal(code.content, data.code);
+  assert.ok(code.content.startsWith("// Problem:  Two Sum (LeetCode)\n"));
+  assert.ok(code.content.endsWith("\n\n" + data.code));
   assert.ok(code.path.startsWith("Cpp/DSA/submissions/leetcode/two-sum/"));
   assert.equal(JSON.parse(meta.content).notes, data.notes);
   assert.equal(JSON.parse(meta.content).target, undefined);
@@ -133,4 +134,45 @@ test("no extra commit after lost response", async () => {
 test("branch conflict is surfaced for retry", async () => {
   const { api } = mock({ conflict: true });
   await assert.rejects(api.sync(await record(data, t)), /Branch moved/);
+});
+
+test("Committed code starts with a comment in its own language", async () => {
+  const { annotated, stamp } = await import("../extension/core.mjs");
+  const base = {
+    title: "Two\nSum \\",
+    platform: "LeetCode",
+    url: "https://leetcode.com/problems/two-sum/",
+    verdict: "Accepted",
+    created: "2026-12-31T04:08:00.000Z",
+    code: "\n  code();\n",
+  };
+  const cpp = annotated({ ...base, language: "cpp" });
+  assert.ok(cpp.startsWith("// Problem:  Two Sum / (LeetCode)\n// Link: "));
+  assert.ok(cpp.endsWith("\n\n" + base.code));
+  assert.equal(cpp.split("\n").filter((l) => l.startsWith("// ")).length, 4);
+  assert.ok(annotated({ ...base, language: "py" }).startsWith("# Problem"));
+  assert.ok(annotated({ ...base, language: "sql" }).startsWith("-- Problem"));
+  const php = annotated({ ...base, language: "php", code: "<?php\necho 1;" });
+  assert.ok(php.startsWith("<?php\n// Problem"));
+  assert.ok(php.endsWith("\n\necho 1;"));
+  assert.match(
+    stamp(base.created),
+    /^\d+ (Dec|Jan) 202\d, \d+:\d\d [AP]M \(UTC[+-]\d\d:\d\d\)$/,
+  );
+});
+
+test("Folder names are short and never shared by two attempts", async () => {
+  const { uniquePath } = await import("../extension/core.mjs");
+  const now = new Date(2026, 11, 31, 9, 3, 24);
+  const first = await record(data, t, now);
+  const second = await record({ ...data, code: "// again" }, t, now);
+  assert.equal(
+    first.path,
+    "Cpp/DSA/submissions/leetcode/two-sum/2026-12-31-0903",
+  );
+  assert.equal(uniquePath(first, [first]), first.path);
+  second.path = uniquePath(second, [first]);
+  assert.equal(second.path, first.path + "-2");
+  const third = await record({ ...data, code: "// more" }, t, now);
+  assert.equal(uniquePath(third, [first, second]), first.path + "-3");
 });

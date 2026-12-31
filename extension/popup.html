@@ -8,13 +8,14 @@
 <script type="module" src="popup.js"></script>
 </head>
 <body>
+<div class="card">
 <div id="timer" hidden></div>
 <div class="top"><img width="20" height="20" src="48.png" alt=""><strong>AstraSync</strong><span id="platform" class="muted"></span><button id="journal">Journal ↗</button><button id="settings" aria-label="Open settings" title="Settings">⚙</button></div>
 <div id="destination" class="muted"></div>
 <div id="welcome" hidden>
 <h2>Where should we save?</h2>
 <p>Connect a GitHub repository, then open AstraSync on a LeetCode or TakeUForward problem.</p>
-<button id="connect" class="primary">Connect GitHub ↗</button>
+<button id="connect" class="primary">Start setup ↗</button>
 </div>
 <div id="status" role="status" hidden></div>
 <section id="review" hidden>
@@ -40,4 +41,5 @@
 </form>
 <div id="done" hidden><div class="actions"><img class="kitsu" src="kitsu.svg" alt=""><div><h2 id="result"></h2><p id="message" class="muted"></p></div></div>
 <div class="head foot"><a id="commit" hidden target="_blank" rel="noopener">View commit ↗</a><button id="again">Another attempt</button><button id="retry" class="primary">Retry sync</button></div></div>
+</div>
 </body></html>

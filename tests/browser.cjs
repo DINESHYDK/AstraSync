@@ -138,6 +138,36 @@ const executablePath = process.env.CHROMIUM_PATH || chromium.executablePath();
       await sw.evaluate(() => calls.filter((c) => c[1] === "PATCH").length),
       2,
     );
+    await page.evaluate(async () => {
+      const all = await chrome.storage.local.get(null);
+      const [key, row] = Object.entries(all).find(([, v]) => v.status);
+      const past = new Date();
+      past.setMonth(past.getMonth() - 1, 15);
+      const id = "last-month";
+      await chrome.storage.local.set({
+        ["attempt:" + id]: {
+          ...row,
+          id,
+          title: "Older problem",
+          created: past.toISOString(),
+        },
+      });
+    });
+    const articles = page.locator("article");
+    await page.getByText("Older problem").waitFor();
+    assert.equal(await articles.count(), 3);
+    await page.click("#calendarToggle");
+    await page.click("#days .today");
+    assert.equal(await articles.count(), 2);
+    await page.click("#prevMonth");
+    await page.click('#days [data-day$="-15"]');
+    assert.equal(await articles.count(), 1);
+    assert.match(await page.textContent("#dayChip"), /15/);
+    await page.click("#dayChip");
+    assert.equal(await articles.count(), 3);
+    assert.equal(await page.isVisible("#dayChip"), false);
+    await page.click("#today");
+    assert.ok(await page.isDisabled("#nextMonth"));
     const download = page.waitForEvent("download");
     await page.click("#export");
     assert.match((await download).suggestedFilename(), /practice-.*md/);

@@ -3,7 +3,7 @@
   "minimum_chrome_version": "127",
   "name": "AstraSync",
   "description": "Record coding practice, notes and revision bookmarks. Sync your own code to a GitHub repository you choose.",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "permissions": [
     "storage",
     "alarms",
@@ -23,6 +23,7 @@
   },
   "icons": {
     "16": "16.png",
+    "32": "32.png",
     "48": "48.png",
     "128": "128.png"
   },

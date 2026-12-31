@@ -36,9 +36,12 @@
 
 <section id="journal" hidden>
 <div class="panel week head"><div id="stats"></div>
-<div class="actions"><div id="activity" role="img"></div><button id="retry" type="button" class="outline">Retry sync ↻</button><button id="export" type="button" class="outline" title="Export the last seven days as Markdown">Weekly .md</button></div>
+<div class="actions"><div id="activity" role="img"></div><button id="calendarToggle" type="button" class="outline" aria-expanded="false" aria-controls="calendar">Calendar</button><button id="retry" type="button" class="outline">Retry sync ↻</button><button id="export" type="button" class="outline" title="Export the last seven days as Markdown">Weekly .md</button></div>
 <p class="muted"><span id="insight"></span> · <span id="pending"></span></p></div>
-<div class="panel"><div class="tools"><input id="search" type="search" placeholder="Filter problems, topics or notes…" aria-label="Search journal"><select id="filter" aria-label="Filter journal"><option>All attempts</option><option>Review later</option><option>Queued</option><option>Synced</option><option>Accepted</option></select></div>
+<div class="panel" id="calendar" hidden><div class="head"><strong id="monthName" aria-live="polite"></strong><span class="muted" id="monthTotal"></span>
+<div class="actions"><button type="button" id="today">Today</button><button type="button" id="prevMonth" aria-label="Previous month">←</button><button type="button" id="nextMonth" aria-label="Next month">→</button></div></div>
+<div id="weekdays" aria-hidden="true"></div><div id="days"></div></div>
+<div class="panel"><div class="tools"><input id="search" type="search" placeholder="Filter problems, topics or notes…" aria-label="Search journal"><button type="button" id="dayChip" class="outline" hidden></button><select id="filter" aria-label="Filter journal"><option>All attempts</option><option>Review later</option><option>Queued</option><option>Synced</option><option>Accepted</option></select></div>
 <div id="entries"></div></div>
 </section>
 

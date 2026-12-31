@@ -261,6 +261,104 @@ function ago(date) {
   if (minutes < 1440) return Math.floor(minutes / 60) + "h ago";
   return Math.floor(minutes / 1440) + "d ago";
 }
+const dayOf = (date) => {
+  const d = new Date(date);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()]
+    .map((n) => String(n).padStart(2, "0"))
+    .join("-");
+};
+let month = new Date(new Date().setDate(1)),
+  day = null;
+function pick(next) {
+  day = next;
+  draw();
+}
+function moveMonth(step) {
+  month = new Date(month.getFullYear(), month.getMonth() + step, 1);
+  calendar();
+}
+function calendar() {
+  const year = month.getFullYear(),
+    index = month.getMonth(),
+    now = new Date();
+  const counts = {};
+  for (const row of rows)
+    counts[dayOf(row.created)] = (counts[dayOf(row.created)] || 0) + 1;
+  const last = new Date(year, index + 1, 0).getDate();
+  const keys = Array.from({ length: last }, (_, i) =>
+    dayOf(new Date(year, index, i + 1)),
+  );
+  const total = keys.reduce((n, k) => n + (counts[k] || 0), 0);
+  $("#monthName").textContent = month.toLocaleDateString(undefined, {
+    month: "long",
+    year: "numeric",
+  });
+  $("#monthTotal").textContent = total
+    ? total +
+      (total === 1 ? " attempt" : " attempts") +
+      " on " +
+      keys.filter((k) => counts[k]).length +
+      " of " +
+      last +
+      " days"
+    : "No attempts saved";
+  const current = year === now.getFullYear() && index === now.getMonth();
+  $("#nextMonth").disabled = $("#today").disabled = current;
+  const grid = $("#days");
+  grid.replaceChildren();
+  keys.forEach((k, i) => {
+    const count = counts[k] || 0;
+    const cell = node("button", i + 1, grid);
+    cell.type = "button";
+    cell.dataset.day = k;
+    cell.dataset.level = Math.min(count, 4);
+    cell.disabled = !count;
+    if (!i) cell.style.gridColumnStart = new Date(year, index, 1).getDay() + 1;
+    if (k === dayOf(now)) cell.classList.add("today");
+    const text =
+      new Date(year, index, i + 1).toLocaleDateString(undefined, {
+        day: "numeric",
+        month: "long",
+      }) +
+      ", " +
+      count +
+      (count === 1 ? " attempt" : " attempts");
+    cell.title = text;
+    cell.setAttribute("aria-label", text);
+    cell.setAttribute("aria-pressed", String(k === day));
+    cell.onclick = () => {
+      pick(k === day ? null : k);
+      grid.querySelector('[data-day="' + k + '"]')?.focus();
+    };
+  });
+}
+for (let i = 0; i < 7; i++)
+  node(
+    "span",
+    // 1 January 2023 was a Sunday.
+    new Date(2023, 0, 1 + i).toLocaleDateString(undefined, {
+      weekday: "short",
+    }),
+    $("#weekdays"),
+  );
+$("#prevMonth").onclick = () => moveMonth(-1);
+$("#nextMonth").onclick = () => moveMonth(1);
+$("#today").onclick = () => {
+  month = new Date(new Date().setDate(1));
+  calendar();
+};
+$("#dayChip").onclick = () => pick(null);
+function openCalendar(open) {
+  $("#calendar").hidden = !open;
+  $("#calendarToggle").setAttribute("aria-expanded", String(open));
+}
+$("#calendarToggle").onclick = () => {
+  const open = $("#calendar").hidden;
+  openCalendar(open);
+  local.set({ calendar: open });
+  if (!open && day) pick(null);
+};
+openCalendar(!!(await local.get("calendar")).calendar);
 // Rows the user opened or closed. Rows with an error start open.
 const toggled = new Map();
 function node(tag, content, parent) {
@@ -330,11 +428,24 @@ function draw() {
   if (!rows.length) $("#pending").textContent = "No attempts saved yet.";
   $("#export").disabled = !week.length;
   $("#retry").disabled = $("#retry").hidden = !pending.length;
+  // A picked day can disappear when its last entry is removed.
+  if (day && !rows.some((r) => dayOf(r.created) === day)) day = null;
+  calendar();
+  $("#dayChip").hidden = !day;
+  if (day)
+    $("#dayChip").textContent =
+      new Date(day + "T12:00").toLocaleDateString(undefined, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }) + " ✕";
+  $("#dayChip").title = "Show every day";
   const search = $("#search").value.toLowerCase(),
     filter = $("#filter").value;
   const list = $("#entries");
   list.replaceChildren();
   for (const row of rows) {
+    if (day && dayOf(row.created) !== day) continue;
     if (
       ![row.title, row.topic, row.platform, row.notes, row.target.repo]
         .join(" ")

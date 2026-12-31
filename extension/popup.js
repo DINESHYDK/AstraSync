@@ -36,7 +36,9 @@ const openPage = (section) =>
   chrome.tabs.create({
     url: chrome.runtime.getURL("index.html") + "#" + section,
   });
-$("#settings").onclick = $("#connect").onclick = () => openPage("settings");
+$("#settings").onclick = () => openPage("settings");
+$("#connect").onclick = () =>
+  chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
 $("#journal").onclick = () => openPage("journal");
 function status(text, error = false) {
   $("#status").hidden = !text;

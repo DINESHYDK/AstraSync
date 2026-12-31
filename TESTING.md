@@ -1,13 +1,13 @@
-# Test AstraSync 0.7.0
+# Test AstraSync 0.8.0
 
 ## 1. Upgrade without losing your queue
 
 - [ ] In the old Journal, download any queued code and copy its notes as a backup. Record the extension ID and path shown in Chrome's extension details.
 - [ ] Update the same checkout with `git pull --ff-only` or copy the new extension files over that same folder. Keep the folder location and Chrome profile unchanged. Do **not** uninstall or remove the old extension.
-- [ ] Close old AstraSync tabs. Open `chrome://extensions`, enable Developer mode and click the circular **Reload** icon on AstraSync. Confirm **0.7.0** and the same ID. Restarting the browser alone can leave the old worker running.
+- [ ] Close old AstraSync tabs. Open `chrome://extensions`, enable Developer mode and click the circular **Reload** icon on AstraSync. Confirm **0.8.0** and the same ID. Restarting the browser alone can leave the old worker running.
 - [ ] Click the pinned icon. A popup should open over the active page. Click Journal and confirm previous entries remain. Check every queued entry before reconnecting. Reconnecting will retry pending uploads to the matching destination, including previously approved public submissions.
 
-- [ ] If Settings shows **Reload AstraSync to enable TUF**, keep Developer mode on and click **Reload AstraSync**. Settings should reopen as **v0.7.0** without the card. Reconnect GitHub if the token was session-only, then turn on the **TakeUForward auto-sync** switch and approve the browser's site access prompt.
+- [ ] If Settings shows **Reload AstraSync to enable TUF**, keep Developer mode on and click **Reload AstraSync**. Settings should reopen as **v0.8.0** without the card. Reconnect GitHub if the token was session-only, then turn on the **TakeUForward auto-sync** switch and approve the browser's site access prompt.
 
 ## 2. Verify a real write
 
@@ -26,6 +26,8 @@ Use an initialized private test repository and a fine-grained token limited to t
 - [ ] Save the same fields twice within 60 seconds. Expect the second save to be rejected. Change the code and retry to record a distinct attempt.
 - [ ] Pause sync in Settings. Save a test attempt locally. Verify the badge, then reconnect to a different repository and confirm no copy appears there. Reconnect to the original destination and check the original queue drains.
 - [ ] After connecting, disconnect the network and save. Expect a queued entry with downloadable code. Restore the network, retry and check the badge clears. Reopen Journal and verify only one corresponding commit.
+- [ ] Open **Calendar** in Journal, click a coloured day and confirm only its attempts are listed. Click it again to clear.
+- [ ] Open a committed solution file. The first lines should name the problem, link, result and local time, with your code unchanged below.
 - [ ] Search by topic, filter Review later, toggle the theme and export with **Weekly .md**. Compare the last 168 hours with the saved entries. Reported results come from the user. The export excludes source and tokens.
 - [ ] Restart with Remember off and check that pending code survives and the token clears. Repeat with Remember on and confirm automatic reconnection. Use Pause & forget and restart to verify removal.
 

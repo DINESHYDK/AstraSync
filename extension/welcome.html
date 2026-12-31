@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AstraSync · Get started</title>
+<link rel="icon" href="48.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="welcome.css">
+<script type="module" src="welcome.js"></script>
+</head>
+<body>
+<main class="wrap">
+<header class="topbar"><div class="brand"><img src="48.png" width="26" height="26" alt=""><strong>AstraSync</strong></div>
+<a class="muted" id="leave" href="index.html">Skip setup</a></header>
+<ol id="steps" aria-label="Setup progress"><li>Welcome</li><li>Repository</li><li>Token</li><li>Connect</li><li>Auto-sync</li><li>Try it</li></ol>
+<p id="notice" role="status" hidden></p>
+<div class="panel guide">
+
+<section data-step>
+<div class="intro"><button type="button" id="logo" title="Play again" aria-label="Play the logo animation again"><svg viewBox="0 0 128 128" width="92" height="92" aria-hidden="true">
+<rect class="tile" x="2" y="2" width="124" height="124" rx="30"/><path class="line" pathLength="1" d="M20 64H108"/>
+<circle class="commit" cx="20" cy="64" r="7"/><circle class="commit second" cx="20" cy="64" r="7"/>
+<path class="star" d="M64.0 22.0C66.9 48.0 80.0 61.1 106.0 64.0C80.0 66.9 66.9 80.0 64.0 106.0C61.1 80.0 48.0 66.9 22.0 64.0C48.0 61.1 61.1 48.0 64.0 22.0Z"/></svg></button><div><h1 tabindex="-1">Every solution you submit, saved to your GitHub</h1>
+<p>You solve problems on LeetCode or TakeUForward as usual. AstraSync saves your code to a GitHub repository you own.</p></div></div>
+<ol class="flow"><li><b>You press Submit</b><span>on LeetCode or TakeUForward</span></li><li><b>You get 20 seconds</b><span>to add a note or cancel</span></li><li><b>It lands on GitHub</b><span>code, result and your note</span></li></ol>
+<div class="columns"><div><h2>What it saves</h2><ul class="yes"><li>The code you submit</li><li>The judge's result, such as Accepted</li><li>The problem link and your notes</li></ul></div>
+<div><h2>What it never touches</h2><ul class="no"><li>Your passwords and cookies</li><li>Code you only Run</li><li>Any server except GitHub</li></ul></div></div>
+<p class="muted">You need a free <a href="https://github.com/signup" target="_blank" rel="noopener">GitHub account ↗</a>. Everything here can be changed later in Settings.</p>
+</section>
+
+<section data-step hidden>
+<h1 tabindex="-1">Create a home for your code</h1>
+<p>A <b>repository</b> is a folder on GitHub that remembers every change. Yours will hold your solutions.</p>
+<a class="button" id="newRepo" target="_blank" rel="noopener" href="https://github.com/new?name=dsa-practice&amp;visibility=private&amp;description=My+coding+practice">Create repository on GitHub ↗</a>
+<p class="muted">The link fills in the name and makes it private. Check these before you press <b>Create repository</b>:</p>
+<dl class="form"><dt>Repository name</dt><dd>dsa-practice <small>or any name you like</small></dd>
+<dt>Visibility</dt><dd>Private <small>only you can see it</small></dd>
+<dt class="you">README</dt><dd class="you">Turn this on <small>AstraSync cannot save to an empty repository</small></dd></dl>
+<details><summary>I already have a repository</summary><div class="drawer"><p>Any repository you can write to works, as long as it has at least one commit. Go to the next step.</p></div></details>
+</section>
+
+<section data-step hidden>
+<h1 tabindex="-1">Create a key for AstraSync</h1>
+<p>A <b>token</b> is a key that lets AstraSync save files for you without your GitHub password. This one will open a single repository and nothing else.</p>
+<a class="button" id="newToken" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=AstraSync&amp;description=Saves+my+practice+code&amp;expires_in=90&amp;contents=write">Create token on GitHub ↗</a>
+<p class="muted">The link fills in most of the form. The highlighted row is yours to choose:</p>
+<dl class="form"><dt>Token name</dt><dd>AstraSync</dd><dt>Expiration</dt><dd>90 days <small>then create a new one</small></dd>
+<dt class="you">Repository access</dt><dd class="you">Only select repositories <small>then pick the repository from step 2</small></dd>
+<dt>Permissions</dt><dd>Contents: Read and write <small>Metadata is added by GitHub</small></dd></dl>
+<p>Press <b>Generate token</b> at the bottom, then copy the text that starts with <code>github_pat_</code>.</p>
+<p class="tip">GitHub shows the token once. Keep that tab open until step 4 is done, and never share the token or put it in a screenshot.</p>
+</section>
+
+<section data-step hidden>
+<h1 tabindex="-1">Connect the two</h1>
+<p>Paste both here. AstraSync checks that it can save, without adding anything to your repository.</p>
+<div id="connected" class="done" hidden><span class="dot"></span><div><b>Connected</b><p id="connectedTo"></p></div><button type="button" id="change" class="outline">Change</button></div>
+<form id="connect">
+<label>Repository link<input class="field" name="repo" required placeholder="https://github.com/your-name/dsa-practice"></label>
+<label>Token<input class="field" type="password" name="token" required autocomplete="off" placeholder="github_pat_…"></label>
+<label class="check"><input type="checkbox" name="remember"> Remember on this device. Without it, you paste the token again after each browser restart. Use only on your own computer.</label>
+<label class="check" id="publicLine" hidden><input type="checkbox" name="publicOK"> My repository is public, and I agree that anyone can see my code and notes.</label>
+<details><summary>Branch and folder</summary><div class="drawer"><p>These suit a new repository. Change them only if you know you need to.</p><div class="columns"><label>Branch<input class="field" name="branch" required value="main"></label><label>Folder<input class="field" name="folder" required value="DSA/submissions"></label></div></div></details>
+<button class="primary" id="verify">Verify &amp; connect</button>
+</form>
+<details id="help"><summary>It did not work</summary><div class="drawer"><ul><li><b>403 or 404</b>: the token cannot reach this repository. Go back a step and check that you picked it under Repository access, with Contents set to Read and write.</li><li><b>Branch not found or empty repository</b>: open the repository on GitHub and add a README.</li><li><b>401</b>: the token was copied incompletely or has expired. Create a new one.</li></ul></div></details>
+</section>
+
+<section data-step hidden>
+<h1 tabindex="-1">Choose what saves by itself</h1>
+<p>Turn on the sites you practise on. Your browser will ask for permission for each one.</p>
+<p id="needsConnection" class="tip" hidden>Connect GitHub in step 4 first, then these switches will work.</p>
+<label class="check" id="agree"><input type="checkbox" id="consent"> <span>Save every submission on the sites I turn on, including failed ones. <span id="where"></span></span></label>
+<div class="switch-row"><div><strong id="lcName">LeetCode</strong><p>For normal practice problems. Turn it off before a contest.</p></div><button type="button" class="toggle" role="switch" aria-labelledby="lcName" id="lc"></button></div>
+<div class="switch-row"><div><strong id="tufName">TakeUForward</strong><p>Experimental. Works on takeuforward.org practice pages.</p></div><button type="button" class="toggle" role="switch" aria-labelledby="tufName" id="tuf"></button></div>
+<p class="muted">Prefer to do it by hand? Leave both off, and press Alt + Shift + S on any problem page.</p>
+</section>
+
+<section data-step hidden>
+<div class="intro"><img src="kitsu.svg" width="64" height="64" alt=""><h1 tabindex="-1">Submit one problem</h1></div>
+<p>Refresh any problem tabs you already had open, solve something easy and press <b>Submit</b>. This appears at the top right:</p>
+<div class="try"><div class="mock" role="img" aria-label="Example of the AstraSync popup with the result, a note field and a 20-second timer">
+<i></i><div class="head"><div><b>Two Sum</b><small>LeetCode · cpp · 14 lines · Result detected</small></div><small>16s</small></div>
+<div class="verdicts"><span class="on"><span class="dot"></span>Accepted</span><span><span class="dot err"></span>Wrong</span><span><span class="dot warn"></span>TLE</span></div>
+<div class="note">Add a quick takeaway…</div><div class="head"><small>★ Review later</small><span class="save">Save now</span></div></div>
+<ol class="notes"><li><b>The line on top</b> is your 20 seconds. Do nothing and it saves.</li><li><b>The result</b> is filled in for you. Change it if it looks wrong.</li><li><b>Click the note</b> and the timer pauses while you type.</li><li><b>Cancel</b> saves nothing.</li></ol></div>
+<p class="tip">No popup? Click the AstraSync icon while the timer runs. Pin it first: open the extensions menu (puzzle icon) and press the pin beside AstraSync.</p>
+<div class="actions"><a class="button" href="https://leetcode.com/problems/two-sum/" target="_blank" rel="noopener">Open Two Sum ↗</a><a class="button plain" id="repoLink" target="_blank" rel="noopener" hidden>See my repository ↗</a></div>
+<p class="muted">Each save gets its own folder with your code and an <code>attempt.json</code> file holding the details. Your Journal lists them all.</p>
+</section>
+
+<div class="head bar"><button type="button" id="back">← Back</button><span class="muted" id="count"></span><button type="button" id="next" class="primary">Next</button></div>
+</div>
+</main></body></html>

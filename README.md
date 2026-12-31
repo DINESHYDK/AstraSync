@@ -1,4 +1,4 @@
-# AstraSync 0.7.0
+# AstraSync 0.8.0
 
 [Run the release checklist](TESTING.md) · [Privacy](PRIVACY.md)
 
@@ -11,7 +11,7 @@ A Chrome extension for saving your own LeetCode and Take U Forward attempts to a
 1. [Download the main branch ZIP](https://github.com/DINESHYDK/AstraSync/archive/refs/heads/main.zip) and extract it to a permanent location, or clone this repository.
 2. Open `chrome://extensions` in Chrome 127 or newer. Enable **Developer mode**.
 3. Click **Load unpacked** and select the **extension** folder containing `manifest.json`. Pin AstraSync in the toolbar.
-4. Click the icon, then **Connect GitHub** in the popup. No build, server or npm install is needed.
+4. A setup guide opens after the first install and walks you through GitHub and auto-sync. If you closed it before connecting, click the icon, then **Start setup**. No build, server or npm install is needed.
 
 To update, replace the extension files at the same path or run `git pull --ff-only`. Click Reload in Chrome's extensions page and reconnect. If a previous upload is stuck, download its code and copy its notes before updating. Keep the same extension path, ID and Chrome profile. Do not uninstall. Removing the extension clears local data.
 
@@ -70,9 +70,20 @@ Without arming, the reminder alone creates no commits. Automatic snapshot upload
 Each save creates one commit containing a unique directory like this.
 
 ```
-Cpp/DSA/submissions/leetcode/two-sum/2027-01-05T11-00-00-000Z-<fingerprint>/
+Cpp/DSA/submissions/leetcode/two-sum/2027-01-05-1630/
   solution.cpp
   attempt.json
+```
+
+The folder name is the local date and time of the attempt, so a re-solve never replaces an older solution. A second attempt in the same minute gets `-2`. Folders created by older versions keep their longer names.
+
+The solution file starts with a comment in the style of its language. The time is local to the computer that saved it. The rest of the file is your code unchanged.
+
+```cpp
+// Problem:  Two Sum (LeetCode)
+// Link:     https://leetcode.com/problems/two-sum/
+// Result:   Accepted
+// Date:     31 Dec 2026, 9:38 AM (UTC+05:30)
 ```
 
 The JSON includes a UTC timestamp, problem URL, title, platform, language, topic, verdict, assistance, confidence, revision flag, optional notes and content fingerprint. Empty notes and unknown assistance are valid. A repeat with identical content and settings within 60 seconds is ignored. Later re-solves are separate attempts.
@@ -80,6 +91,8 @@ The JSON includes a UTC timestamp, problem URL, title, platform, language, topic
 Uploads use GitHub's [Git trees](https://docs.github.com/en/rest/git/trees) and [Git references](https://docs.github.com/en/rest/git/refs) APIs. They never force-push. Reserve the generated paths for AstraSync. Avoid workflows that run unreviewed submissions or expose secrets on push.
 
 ## Sunday review
+
+In Journal, **Calendar** shows a month of saves. Darker days have more attempts. Click a day to list only its attempts. It covers entries stored in this browser profile.
 
 Open **Journal → Weekly .md** for the last 168 hours on this Chrome profile. The totals count distinct problem links, including local queued records. Exports include notes and paths, not code or credentials. You can also review the synced files directly on GitHub. Pull the destination branch before asking an agent to review a local clone.
 
@@ -97,8 +110,8 @@ Suggested prompt for a mentor with permission to read this history
 
 ## Development
 
-Run `node --test tests/core.test.mjs tests/capture.test.mjs` with Node 22 or newer. For the browser smoke test install `playwright-core` locally, set `CHROMIUM_PATH` to a Chromium executable supporting unpacked extensions and run `node tests/browser.cjs`. It uses a fresh profile, a fake token and a simulated GitHub API. Run `node tests/upgrade.cjs` from a Git checkout containing commit `e9915ac` to test a real Chrome profile upgrade. Run `node tests/permissions.cjs` to test the Settings reload button when the browser still has an older permission list. Run `node tests/release.cjs` (or its `ASTRA_PART=timer` and `ASTRA_PART=rest` halves in parallel) to simulate an optional site grant, local submission navigation, a remembered token and snapshot uploads across browser restarts. No test pushes to a real practice repository.
+Run `node --test tests/core.test.mjs tests/capture.test.mjs` with Node 22 or newer. For the browser smoke test install `playwright-core` locally, set `CHROMIUM_PATH` to a Chromium executable supporting unpacked extensions and run `node tests/browser.cjs`. It uses a fresh profile, a fake token and a simulated GitHub API. Run `node tests/upgrade.cjs` from a Git checkout containing commit `e9915ac` to test a real Chrome profile upgrade. Run `node tests/welcome.cjs` for the setup guide. Run `node tests/permissions.cjs` to test the Settings reload button when the browser still has an older permission list. Run `node tests/release.cjs` (or its `ASTRA_PART=timer` and `ASTRA_PART=rest` halves in parallel) to simulate an optional site grant, local submission navigation, a remembered token and snapshot uploads across browser restarts. No test pushes to a real practice repository.
 
 ## Artwork
 
-The galaxy icon is a circular crop of [Hubble’s NGC 1300 image](https://science.nasa.gov/asset/hubble/spiral-galaxy-ngc-1300/), credited to NASA, ESA and the Hubble Heritage Team (STScI/AURA). The agencies do not endorse this extension. Kitsu comes from the original Vasavi Learning fox demo, including the SVG drawing and idle animations.
+The icon is a star on a Git commit line, drawn for this project. Kitsu comes from the original Vasavi Learning fox demo, including the SVG drawing and idle animations.

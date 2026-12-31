@@ -78,6 +78,27 @@ export function problemLink(raw) {
     title: slug.replace(/[-_]+/g, " "),
   };
 }
+// Local date and minute, such as 2026-12-31-1103.
+function folderDate(d) {
+  const two = (n) => String(n).padStart(2, "0");
+  return (
+    [d.getFullYear(), two(d.getMonth() + 1), two(d.getDate())].join("-") +
+    "-" +
+    two(d.getHours()) +
+    two(d.getMinutes())
+  );
+}
+// Two attempts at one problem in the same minute must not share a folder.
+export function uniquePath(row, rows) {
+  const taken = new Set(
+    rows
+      .filter((r) => r.id !== row.id && r.target?.repo === row.target.repo)
+      .map((r) => r.path),
+  );
+  let path = row.path;
+  for (let n = 2; taken.has(path); n++) path = row.path + "-" + n;
+  return path;
+}
 export async function record(data, target, now = new Date()) {
   const link = problemLink(data.url);
   if (!link || !clean(data.title))
@@ -118,7 +139,7 @@ export async function record(data, target, now = new Date()) {
     target.folder,
     entry.platform.toLowerCase(),
     slug,
-    created.replace(/[:.]/g, "-") + "-" + hash.slice(0, 12),
+    folderDate(now),
   ].join("/");
   return {
     ...entry,
@@ -129,6 +150,47 @@ export async function record(data, target, now = new Date()) {
     id: crypto.randomUUID(),
     status: "queued",
   };
+}
+// Local date and time with the offset, such as 31 Dec 2026, 9:38 AM (UTC+05:30).
+export function stamp(created) {
+  const d = new Date(created);
+  const two = (n) => String(n).padStart(2, "0");
+  const offset = -d.getTimezoneOffset(),
+    size = Math.abs(offset);
+  const month =
+    "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[d.getMonth()];
+  return (
+    [d.getDate(), month, d.getFullYear()].join(" ") +
+    ", " +
+    (d.getHours() % 12 || 12) +
+    ":" +
+    two(d.getMinutes()) +
+    (d.getHours() < 12 ? " AM" : " PM") +
+    " (UTC" +
+    (offset < 0 ? "-" : "+") +
+    two(Math.floor(size / 60)) +
+    ":" +
+    two(size % 60) +
+    ")"
+  );
+}
+// The code as committed, with a comment that says which problem it solves.
+export function annotated({ language, title, platform, url, verdict, created, code }) {
+  const mark = { py: "#", rb: "#", sql: "--" }[language] || "//";
+  const header = [
+    ["Problem: ", title + " (" + platform + ")"],
+    ["Link:    ", url],
+    ["Result:  ", verdict],
+    ["Date:    ", stamp(created)],
+  ]
+    // A backslash can continue or escape a comment in some languages.
+    .map(([k, v]) => mark + " " + k + " " + clean(v).replaceAll("\\", "/"))
+    .join("\n");
+  // PHP comments only work after the opening tag.
+  const tag = language === "php" && code.match(/^\s*<\?php\b[^\S\n]*\n?/)?.[0];
+  return tag
+    ? tag.trimEnd() + "\n" + header + "\n\n" + code.slice(tag.length)
+    : header + "\n\n" + code;
 }
 export function files(entry) {
   const {
@@ -144,7 +206,6 @@ export function files(entry) {
     revision,
     created,
     hash,
-    code,
     path,
   } = entry;
   const metadata = {
@@ -163,7 +224,7 @@ export function files(entry) {
     hash,
   };
   return [
-    ["solution." + language, code],
+    ["solution." + language, annotated(entry)],
     ["attempt.json", JSON.stringify(metadata, null, 2) + "\n"],
   ].map(([name, content]) => ({
     path: path + "/" + name,
