@@ -44,7 +44,6 @@ const ext = path.resolve("extension");
             );
     });
     await heading("Every solution");
-    await page.waitForTimeout(3400);
     const playing = () =>
       page.evaluate(
         () =>
@@ -53,6 +52,9 @@ const ext = path.resolve("extension");
             .getAnimations({ subtree: true })
             .filter((a) => a.playState === "running").length,
       );
+    // The logo animation must finish by itself instead of looping.
+    for (let i = 0; i < 40 && (await playing()); i++)
+      await page.waitForTimeout(200);
     assert.equal(await playing(), 0);
     await shot("w1");
     await page.click("#logo");
