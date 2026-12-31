@@ -1,6 +1,32 @@
 import { problemLink, languages, weekly, summary } from "./core.mjs";
 const $ = (s) => document.querySelector(s);
+import { sites } from "./prompts.mjs";
 const { local, session } = chrome.storage;
+await chrome.runtime.sendMessage({ type: "ready" });
+async function modes() {
+  const active =
+    !!(await local.get("prompts")).prompts &&
+    (await chrome.permissions.contains(sites));
+  $("#enable").textContent = active ? "Disable" : "Enable";
+  $("#mode").textContent = active
+    ? "On · New submission links open a reminder."
+    : "Off · Open AstraSync manually or enable submission reminders.";
+}
+$("#enable").onclick = async () => {
+  try {
+    if ($("#enable").textContent === "Disable") {
+      await local.remove("prompts");
+      await chrome.permissions.remove(sites);
+    } else if (await chrome.permissions.request(sites)) {
+      await local.set({ prompts: true });
+    } else notice("Permission declined. Quick save is still available.", true);
+    await modes();
+  } catch (e) {
+    notice(e.message, true);
+  }
+};
+await modes();
+
 const attempt = $("#attempt"),
   setup = $("#setup"),
   input = attempt.elements;
@@ -81,6 +107,9 @@ function show(next) {
     settings: "SETTINGS",
   }[next];
   if (next === "settings" && target) {
+    local
+      .get("remembered")
+      .then((d) => (setup.elements.remember.checked = !!d.remembered));
     for (const name of ["repo", "branch", "folder"])
       setup.elements[name].value = target[name];
   }
@@ -98,7 +127,15 @@ async function refresh() {
     .map(([, v]) => v)
     .sort((a, b) => b.created.localeCompare(a.created));
   week = rows.filter((r) => Date.parse(r.created) >= Date.now() - 7 * 86400000);
-  $("#lock").hidden = !unlocked;
+  $("#lock").hidden = !unlocked && !data.remembered;
+  $("#auth").textContent = unlocked
+    ? "Connected · " +
+      (data.remembered ? "Remembered on this device" : "Session only") +
+      " · The token is hidden."
+    : "Disconnected · Connect to upload pending attempts.";
+  setup.elements.token.placeholder = unlocked
+    ? "Connected · paste only to replace or reconnect"
+    : "github_pat_…";
   $("#connection").textContent = target
     ? (unlocked ? "● " : "Paused · ") +
       target.repo +

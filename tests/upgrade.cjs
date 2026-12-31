@@ -83,11 +83,11 @@ const records = (page) =>
 (async () => {
   const git = (...args) => execFileSync("git", args);
   fs.mkdirSync(ext);
-  for (const file of git("ls-tree", "-r", "--name-only", "9bf60d5", "extension")
+  for (const file of git("ls-tree", "-r", "--name-only", "d7c48c1", "extension")
     .toString()
     .trim()
     .split("\n")) {
-    fs.writeFileSync(path.join(tmp, file), git("show", "9bf60d5:" + file));
+    fs.writeFileSync(path.join(tmp, file), git("show", "d7c48c1:" + file));
   }
   const old = await boot();
   try {
@@ -220,7 +220,7 @@ const records = (page) =>
       2,
     );
     console.log(
-      "Passed real v0.1.1 profile upgrade, blocked write probe, queued replay, native popup, draft recovery, public consent and sync.",
+      "Passed real v0.2.0 profile upgrade, blocked write probe, queued replay, native popup, draft recovery, public consent and sync.",
     );
   } finally {
     await ctx.close();

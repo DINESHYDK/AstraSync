@@ -345,3 +345,30 @@ footer {
 #activity small {
   margin: 0;
 }
+.hero .kitsu,
+.banner .kitsu {
+  position: absolute;
+  right: 11%;
+  height: 89%;
+  bottom: 3%;
+  pointer-events: none;
+}
+.banner {
+  position: relative;
+}
+.banner .kitsu {
+  right: 6%;
+}
+#auto {
+  margin-top: 7px;
+}
+#auth {
+  color: var(--accent);
+  font-weight: 650;
+}
+@media (max-width: 650px) {
+  .hero .kitsu {
+    right: 1%;
+    height: 54%;
+  }
+}

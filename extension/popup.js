@@ -1,4 +1,6 @@
 import { problemLink, languages, sameTarget } from "./core.mjs";
+import { submission } from "./prompts.mjs";
+await chrome.runtime.sendMessage({ type: "ready" });
 const $ = (s) => document.querySelector(s);
 const { local, session } = chrome.storage;
 const form = $("#capture"),
@@ -12,7 +14,18 @@ const { target, dark, language } = await local.get([
   "dark",
   "language",
 ]);
-const memory = await session.get([draftKey, selectionKey, "token"]);
+const armKey = "armed:" + tab.id,
+  promptKey = "prompt:" + tab.id;
+const memory = await session.get([
+  draftKey,
+  selectionKey,
+  "token",
+  armKey,
+  promptKey,
+]);
+const submitted = submission(tab.url);
+const prompt =
+  memory[promptKey]?.id === submitted?.id ? memory[promptKey] : null;
 const unlocked = !!memory.token;
 document.documentElement.classList.toggle(
   "dark",
@@ -67,7 +80,24 @@ async function init() {
     " / " +
     target.branch +
     " / " +
-    target.folder;
+    target.folder +
+    (unlocked ? " · Connected" : " · Paused");
+  if (prompt?.saved) {
+    savedId = prompt.saved;
+    $("#done").hidden = false;
+    status(
+      "Snapshot recorded as Unverified. Use Another attempt to log a result.",
+    );
+    await session.remove(promptKey);
+    await result();
+    return;
+  }
+  if (submitted)
+    status(
+      prompt?.error ||
+        "Submission #" + submitted.id + " · Confirm the result and your code.",
+      !!prompt?.error,
+    );
   form.hidden = false;
   for (const ext of languages)
     f.language.add(
@@ -107,6 +137,15 @@ async function init() {
   lines();
   $("#public").hidden = target.private;
   $("#publish").required = !target.private;
+  if (
+    link?.platform === "LeetCode" &&
+    !submitted &&
+    (await local.get("prompts")).prompts
+  ) {
+    $("#auto").hidden = false;
+    if (memory[armKey]?.until > Date.now())
+      $("#arm").textContent = "Cancel snapshot";
+  }
   if (!unlocked) {
     status("Sync paused. Save locally or reconnect in Settings.");
     $("#save").textContent = "Save to queue";
@@ -156,7 +195,11 @@ form.onsubmit = async (e) => {
   try {
     const reply = await chrome.runtime.sendMessage({
       type: "save",
-      data,
+      tabId: tab.id,
+      data:
+        submitted && problemLink(data.url)?.url === link?.url
+          ? { ...data, submissionId: submitted.id }
+          : data,
       target,
     });
     if (reply.error) throw Error(reply.error);
@@ -191,4 +234,36 @@ $("#retry").onclick = async () => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes["attempt:" + savedId]) result();
 });
+$("#arm").onclick = async () => {
+  const btn = $("#arm");
+  if (btn.textContent === "Cancel snapshot") {
+    await session.remove(armKey);
+    btn.textContent = "Arm snapshot";
+    return status("Cancelled. No future upload scheduled.");
+  }
+  if (
+    !f.code.reportValidity() ||
+    !f.title.reportValidity() ||
+    !$("#publish").reportValidity()
+  )
+    return;
+  const data = fields();
+  if (
+    !confirm(
+      "Upload this exact snapshot to " +
+        target.repo +
+        " when the next unseen submission link opens for this problem in this tab, including history links? Saved as Unverified. Later edits on LeetCode will not be captured.",
+    )
+  )
+    return;
+  const reply = await chrome.runtime.sendMessage({
+    type: "arm",
+    tabId: tab.id,
+    data,
+    target,
+    publish: $("#publish").checked,
+  });
+  status(reply.error || reply.message, !!reply.error);
+  if (!reply.error) btn.textContent = "Cancel snapshot";
+};
 await init();

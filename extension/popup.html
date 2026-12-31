@@ -9,7 +9,7 @@
 </head>
 <body>
 <div class="top"><img width="30" height="30" src="48.png" alt=""><strong>AstraSync</strong><button id="journal">Journal ↗</button><button id="settings" aria-label="Open settings" title="Settings">⚙</button></div>
-<div class="banner"><b id="platform">Quick save</b><div id="destination"></div></div>
+<div class="banner"><img class="kitsu" src="kitsu.svg" alt=""><b id="platform">Quick save</b><div id="destination"></div></div>
 <div id="welcome" hidden>
 <h2>Where should we save?</h2>
 <p>Connect a GitHub repository, then open AstraSync on a LeetCode or Take U Forward problem.</p>
@@ -30,6 +30,7 @@
 <textarea name="notes" rows="2" maxlength="4000" aria-label="Reflection" placeholder="What clicked? What should you revisit?"></textarea>
 </details>
 <label class="check" id="public" hidden><input type="checkbox" id="publish">Publish code and notes publicly</label>
+<div id="auto" hidden><button type="button" id="arm">Arm snapshot</button> <small>Next submission link · 10 min</small></div>
 <div class="actions"><label class="check"><input name="revision" type="checkbox">Review later</label>
 <button id="save" class="primary" title="Ctrl + Enter">Save & sync ↗</button></div>
 </form>

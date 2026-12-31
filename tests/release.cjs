@@ -1,0 +1,181 @@
+const assert = require("node:assert/strict"),
+  fs = require("node:fs"),
+  path = require("node:path"),
+  os = require("node:os");
+const { chromium } = require("playwright-core");
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "astra-release-"));
+const ext = path.join(tmp, "extension");
+fs.cpSync("extension", ext, { recursive: true });
+// Simulate granting the optional sites without a browser permission dialog in headless runs.
+const file = path.join(ext, "manifest.json");
+const manifest = JSON.parse(fs.readFileSync(file));
+manifest.host_permissions.push(...manifest.optional_host_permissions);
+delete manifest.optional_host_permissions;
+fs.writeFileSync(file, JSON.stringify(manifest));
+async function start() {
+  const ctx = await chromium.launchPersistentContext(
+    path.join(tmp, "profile"),
+    {
+      executablePath: process.env.CHROMIUM_PATH || chromium.executablePath(),
+      headless: true,
+      args: ["--disable-extensions-except=" + ext, "--load-extension=" + ext],
+      viewport: { width: 1120, height: 940 },
+      deviceScaleFactor: 0.75,
+    },
+  );
+  const sw =
+    ctx.serviceWorkers()[0] ||
+    (await ctx.waitForEvent("serviceworker", { timeout: 5000 }));
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(5500);
+  await page.goto(new URL("index.html#settings", sw.url()).href);
+  await page.waitForSelector("#setup:visible");
+  await sw.evaluate(() => {
+    globalThis.calls = [];
+    globalThis.fetch = async (url, opt) => {
+      calls.push([url, opt.method, opt.body]);
+      return Response.json(
+        url.includes("/git/ref/")
+          ? { object: { sha: "head" } }
+          : url.includes("/git/commits/")
+            ? { tree: { sha: "base" } }
+            : url.includes("/git/")
+              ? { sha: "newcommit" }
+              : { private: true, id: 12 },
+      );
+    };
+  });
+  return { ctx, sw, page };
+}
+(async () => {
+  let { ctx, sw, page } = await start();
+  try {
+    await page.fill("[name=repo]", "demo/practice");
+    await page.fill("[name=token]", "TEST_FAKE_LOGIN");
+    await page.check("[name=remember]");
+    await page.click("#setup .primary");
+    await page.waitForSelector("#attempt:visible");
+    await page.click("nav [data-view=settings]");
+    await page.click("#enable");
+    await page.getByText("Disable", { exact: true }).waitFor();
+    assert.ok(
+      !JSON.stringify(
+        await page.evaluate(() => chrome.storage.local.get(null)),
+      ).includes("TEST_FAKE_LOGIN"),
+    );
+    if (process.env.ASTRA_SCREEN)
+      await page.screenshot({ path: path.join(tmp, "settings.png") });
+    console.log("Connected", tmp);
+  } finally {
+    await ctx.close();
+  }
+  ({ ctx, sw, page } = await start());
+  try {
+    await page.waitForSelector("#lock:visible");
+    assert.ok(
+      await page.evaluate(
+        async () =>
+          (await chrome.storage.session.get("token")).token ===
+          "TEST_FAKE_LOGIN",
+      ),
+    );
+    const problem = await ctx.newPage();
+    await problem.route("https://leetcode.com/**", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: "<title>Offline test page</title>",
+      }),
+    );
+    await problem.goto("https://leetcode.com/problems/two-sum/");
+    await problem.bringToFront();
+    const arm = await page.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({
+        active: true,
+        currentWindow: true,
+      });
+      return chrome.runtime.sendMessage({
+        type: "arm",
+        tabId: tab.id,
+        target: (await chrome.storage.local.get("target")).target,
+        data: {
+          url: tab.url,
+          title: "Two Sum",
+          language: "cpp",
+          code: "// captured",
+          notes: "note",
+          topic: "Arrays",
+        },
+      });
+    });
+    assert.ok(arm.message, arm.error);
+    const route = (url) =>
+      problem.evaluate((url) => history.pushState(null, "", url), url);
+    await route("/problems/two-sum/submissions/5678/");
+    await page.waitForFunction(
+      () =>
+        chrome.extension
+          .getViews({ type: "popup" })[0]
+          ?.document.querySelector("#result")?.textContent ===
+        "Synced to GitHub",
+    );
+    const rows = () =>
+      page.evaluate(async () =>
+        Object.values(await chrome.storage.local.get(null)).filter(
+          (v) => v.status,
+        ),
+      );
+    assert.equal((await rows())[0].submissionId, "5678");
+    assert.equal((await rows())[0].verdict, "Unverified");
+    const close = async () => {
+      await page.evaluate(() =>
+        chrome.extension.getViews({ type: "popup" })[0].close(),
+      );
+      await page.waitForFunction(
+        () => !chrome.extension.getViews({ type: "popup" }).length,
+      );
+    };
+    await close();
+    await route("/problems/two-sum/");
+    await route("/problems/two-sum/submissions/5678/");
+    await page.waitForTimeout(350);
+    assert.equal(
+      await page.evaluate(
+        () => chrome.extension.getViews({ type: "popup" }).length,
+      ),
+      0,
+    );
+    await route("/problems/two-sum/submissions/5679/");
+    await page.waitForFunction(() =>
+      chrome.extension
+        .getViews({ type: "popup" })[0]
+        ?.document.querySelector("#status")
+        ?.textContent.includes("5679"),
+    );
+    assert.equal((await rows()).length, 1);
+    await close();
+    await page.bringToFront();
+    await page.click("#lock");
+    await page.waitForSelector("#lock", { state: "hidden" });
+    console.log(
+      "Passed restart, remembered session, submission URL, auto snapshot, deduplication, new attempt prompt.",
+    );
+  } finally {
+    await ctx.close();
+  }
+  ({ ctx, page } = await start());
+  try {
+    assert.equal(await page.isVisible("#lock"), false);
+    assert.equal(
+      await page.evaluate(
+        async () => !!(await chrome.storage.session.get("token")).token,
+      ),
+      false,
+    );
+    console.log("Passed forget and restart.");
+  } finally {
+    await ctx.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

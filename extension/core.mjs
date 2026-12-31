@@ -93,6 +93,7 @@ export async function record(data, target, now = new Date()) {
     url: link.url,
     title: clean(data.title),
     language: data.language,
+    ...(data.submissionId ? { submissionId: data.submissionId } : {}),
     verdict: data.verdict,
     assistance: data.assistance,
     confidence: data.confidence,
@@ -147,6 +148,7 @@ export function files(entry) {
     path,
   } = entry;
   const metadata = {
+    ...(entry.submissionId ? { submissionId: entry.submissionId } : {}),
     platform,
     url,
     title,

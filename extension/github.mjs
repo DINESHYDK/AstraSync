@@ -61,11 +61,13 @@ export function client(target, token, send = fetch) {
         : /protected branch|rule violations|GH006|GH013/i.test(detail)
           ? "Choose a branch that allows direct pushes."
           : messages[res.status];
-      throw Error(
+      const failure = Error(
         [stage + " · GitHub " + res.status, detail, hint]
           .filter(Boolean)
           .join(" — "),
       );
+      failure.status = res.status;
+      throw failure;
     }
     return res.json();
   }

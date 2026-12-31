@@ -18,16 +18,5 @@
 <g fill="#1b4946"><use href="#tree" x="325" y="61"/><use href="#tree" x="357" y="82"/><use href="#tree" x="649" y="45"/><use href="#tree" x="617" y="80"/></g>
 <path fill="#123735" d="M0 157q182-44 358-4t342-45v92H0"/>
 <g fill="#092e30"><use href="#tree" transform="translate(690 4) scale(2.6)"/><use href="#tree" transform="translate(639 74) scale(1.4)"/><use href="#tree" transform="translate(294 32) scale(2.2)"/></g>
-<g transform="translate(538 141)" stroke="#192f33" stroke-width="3" stroke-linejoin="round">
-<ellipse cy="35" rx="74" ry="7" fill="#0b2829" stroke="none"/>
-<path fill="#ec803b" d="M-28 24Q-12-24 25-8Q58-4 52 23L28 33H-28Z"/>
-<path fill="#ee883e" d="M-30 18Q-64 6-49-13L-52-42Q-35-39-26-27Q-17-29-9-26L11-40L9-10Q17 12-9 18Z"/>
-<path fill="#793f38" stroke="none" d="M-46-35l13 10-12 6zm50 3-9 10 8 6Z"/>
-<path d="M-51-7Q-34-9-25 5Q-11-11 9-5Q5 17-24 20Q-50 13-51-7Z" fill="#fff0ce" stroke="none"/>
-<path d="M-41-7q4 5 9 0m16 0q4 5 9-1" fill="none" stroke-linecap="round"/>
-<path d="M-28 2h6l-3 3Z"/>
-<path fill="#e27735" d="M50 1Q79 38 13 37Q-15 38-46 21Q-24 7-2 15Q25 21 36 8"/>
-<path fill="#fff0cc" stroke="none" d="M-42 21Q-23 13-8 15L-18 21L-9 23L-17 26L-10 31Q-31 27-42 21Z"/>
-</g>
 <path d="M462 180l-8-9m12 9 2-12m137 13 7-9m3 10 3-6" stroke="#a1ba80" stroke-linecap="round" stroke-width="3"/>
 </svg>

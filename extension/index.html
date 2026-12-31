@@ -14,7 +14,7 @@
 <button id="theme" title="Toggle light and dark" aria-label="Toggle light and dark">◐</button>
 </div></header>
 <main class="wrap">
-<div class="hero"><div class="eyebrow" id="eyebrow">PRACTICE JOURNAL</div><h1 id="headline">Save an attempt</h1>
+<div class="hero"><img class="kitsu" alt="" src="kitsu.svg"><div class="eyebrow" id="eyebrow">PRACTICE JOURNAL</div><h1 id="headline">Save an attempt</h1>
 <button id="connection" data-view="settings">Choose a repository →</button></div>
 <p id="notice" role="status" hidden></p>
 <section id="save">
@@ -36,14 +36,18 @@
 </form>
 </section>
 <section id="settings" hidden>
+<div class="card"><div class="line"><h2>LeetCode prompts</h2><button type="button" id="enable">Enable</button></div>
+<p id="mode"></p><p>Open the popup on a submission page, including history links. The browser shares the URL only. Optionally arm your own snapshot from the problem popup before submitting.</p></div>
 <form id="setup" class="card">
-<div class="line"><h2>GitHub destination</h2><button type="button" id="lock">Pause sync</button></div>
+<div class="line"><h2>GitHub destination</h2><button type="button" id="lock">Pause &amp; forget</button></div><p id="auth" role="status"></p>
 <p>Choose an existing repository with at least one commit. A private practice repository keeps your code and reflections personal.</p>
 <label>Repository URL or owner/repository<input name="repo" required placeholder="https://github.com/your-name/practice.git"></label>
 <div class="pair"><label>Branch<input name="branch" required value="main"></label>
 <label>Folder inside your repository<input required name="folder" value="DSA/submissions"></label></div>
 <label>Fine-grained access token<input type="password" name="token" required autocomplete="off" placeholder="github_pat_…"></label>
-<p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token ↗</a> for only this repository. Set Contents to Read and write. The token stays in Chrome session memory. Reconnect after restarting Chrome.</p>
+<p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token ↗</a> for only this repository. Set Contents to Read and write. The field clears after connection. Leave Remember off for session-only access.</p>
+<label class="check"><input name="remember" type="checkbox"> Remember on this device</label>
+<p>Only use this on a trusted profile. Anyone using this browser profile can sync. Pause &amp; forget removes the saved login.</p>
 <label class="check"><input name="publicOK" type="checkbox"> Allow publishing my code and notes to a public repository</label>
 <div class="line"><p>Checks write access with an unattached Git object. No test commit. Connecting resumes matching uploads.</p><button class="primary">Verify & connect →</button></div>
 </form>

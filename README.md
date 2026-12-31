@@ -1,10 +1,10 @@
-# AstraSync 0.2.0
+# AstraSync 0.3.0
 
 [Run the release checklist](TESTING.md) · [Privacy](PRIVACY.md)
 
 A Chrome extension for saving your own LeetCode and Take U Forward attempts to a GitHub repository you choose. Record a wrong answer, add a reflection or bookmark a problem for revision. The journal can export a seven-day review in Markdown.
 
-![A fox resting in the mountains](extension/trail.svg)
+<img src="extension/kitsu.svg" alt="Kitsu" width="128">
 
 ## Install
 
@@ -23,7 +23,7 @@ The extension source and your practice submissions belong in separate repositori
 2. [Create a fine-grained token](https://github.com/settings/personal-access-tokens/new) under the repository owner. Choose **Only select repositories**, select the practice repository and set **Contents** to **Read and write**. Choose an expiration. Keep this token out of chats, screenshots and source control. GitHub may limit access for outside collaborators. If the shared repo is unavailable, use a private repository you own and grant your mentor read access if desired.
 3. Enter the repository URL or `owner/repo`, branch and folder. For example, use `main` and `Cpp/DSA/submissions` for a C++ study repository. A friend can use `practice` and `solutions` in their own repo. Do not include the branch in the URL.
 4. Paste the token and click **Verify & connect**. This verifies branch access and writes a constant, unattached Git blob to check Contents permission. It creates no file or commit. Branch rules can still block the final push. Public destinations require explicit confirmation. Code and notes are both committed.
-5. After a browser restart, reconnect with the token. **Pause sync** forgets it for the current session. An already running upload can still finish.
+5. Select **Remember on this device** before connecting to restore access after restart. The token field clears on purpose. Settings shows Connected or Disconnected. On shared computers leave Remember off. **Pause & forget** erases the saved login and cancels armed snapshots. In-flight writes can still finish.
 
 ## Save a solution
 
@@ -32,7 +32,13 @@ The extension source and your practice submissions belong in separate repositori
 3. Select the language and actual result, then paste your code. Optionally add a topic, assistance, confidence, notes or **Review later**.
 4. Verify the destination and click **Save & sync** or press Ctrl + Enter. Public destinations require confirmation for each save. Unsubmitted popup drafts stay in session memory for the same tab and problem until the tab closes, you save, or the session ends. Check Journal for **Synced** and follow the commit link. A queued entry is local until GitHub confirms the write. The toolbar badge shows a pending count or **!** on error. Click **Journal** for the dashboard or the gear for Settings.
 
-This version uses the active tab URL only when you invoke the extension. It does not read editors, detect submissions, verify verdicts or import submission history. Save each attempt you want recorded. Do not publish active contest answers or material you lack permission to share.
+## LeetCode submission reminders
+
+Open Settings → LeetCode prompts → Enable and grant optional access to the listed sites. On an active browser tab, a new URL of the form `/problems/<slug>/submissions/<id>/` triggers a reflection popup once per submission ID per browser session. This includes opening a previously unseen history link. If your browser suppresses automatic popups, open the toolbar icon. The URL must change. Keep using Quick Save for TUF, contests and pages without a matching URL.
+
+To automatically upload your **own prepared copy**, paste or send your code to AstraSync from the problem page before submitting. Add any notes, check public sharing if needed, then choose **Arm snapshot** and confirm. Submit in the same foreground tab within ten minutes. The next matching unseen submission URL queues the exact prepared code once, labelled **Unverified**. This does not read later edits, the editor, verdicts, test cases or account cookies. To avoid accidentally triggering it with an old result, do not browse submission history while armed. Use **Cancel snapshot** before changing your code. If you want a specific verdict, use the normal popup after submission and select the result yourself.
+
+Without arming, the reminder alone creates no commits. Automatic snapshot uploads require separate approval for each snapshot. Do not publish active contest answers or material you lack permission to share.
 
 ## What gets committed
 
@@ -66,4 +72,8 @@ Suggested prompt for a mentor with permission to read this history
 
 ## Development
 
-Run `node --test tests/core.test.mjs` with Node 22 or newer. For the browser smoke test install `playwright-core` locally, set `CHROMIUM_PATH` to a Chromium executable supporting unpacked extensions and run `node tests/browser.cjs`. It uses a fresh profile, a fake token and a simulated GitHub API. Run `node tests/upgrade.cjs` from a Git checkout containing commit `9bf60d5` to test a real Chrome profile upgrade. No test pushes to a real practice repository.
+Run `node --test tests/core.test.mjs` with Node 22 or newer. For the browser smoke test install `playwright-core` locally, set `CHROMIUM_PATH` to a Chromium executable supporting unpacked extensions and run `node tests/browser.cjs`. It uses a fresh profile, a fake token and a simulated GitHub API. Run `node tests/upgrade.cjs` from a Git checkout containing commit `d7c48c1` to test a real Chrome profile upgrade. Run `node tests/release.cjs` to simulate an optional site grant, local submission navigation, a remembered token and snapshot uploads across browser restarts. No test pushes to a real practice repository.
+
+## Artwork
+
+The galaxy icon is a circular crop of [Hubble’s NGC 1300 image](https://science.nasa.gov/asset/hubble/spiral-galaxy-ngc-1300/), credited to NASA, ESA and the Hubble Heritage Team (STScI/AURA). The agencies do not endorse this extension. Kitsu comes from the original Vasavi Learning fox demo, including the SVG drawing and idle animations.
