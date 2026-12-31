@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sourceFromSubmit, matchResult } from "../extension/capture.mjs";
+import {
+  tufSubmit,
+  sourceFromSubmit,
+  matchResult,
+} from "../extension/capture.mjs";
 const page = "https://leetcode.com/problems/two-sum/";
 const raw = (value) => ({
   raw: [{ bytes: new TextEncoder().encode(value).buffer }],
@@ -55,4 +59,43 @@ test("A result must match the problem and be fresh", () => {
     [page, 50],
   ])
     assert.equal(matchResult(item, url, now), null);
+});
+
+test("TUF accepts only matching practice submissions", () => {
+  const origin = "https://takeuforward.org",
+    url = origin + "/practice/dsa/two-sum?list=a2z";
+  const body = {
+    usercode: "// hi",
+    language: "C++17",
+    slug: "two-sum",
+    mode: "submit",
+  };
+  const e = {
+    ...event,
+    initiator: origin,
+    url: "https://backend-go.takeuforward.org/api/v2/judge/submit",
+    requestBody: raw(JSON.stringify(body)),
+  };
+  assert.equal(tufSubmit(e, url).language, "cpp");
+  assert.equal(tufSubmit(e, url).url, url.split("?")[0]);
+  for (const path of [
+    "/practice/dsa/other",
+    "/contest/dsa/two-sum",
+    "/practice-test/dsa/two-sum",
+    "/practice/dsa/two-sum?contest=1",
+    "/sheet",
+  ])
+    assert.equal(tufSubmit(e, origin + path), undefined);
+  for (const patch of [
+    { frameId: 2 },
+    { initiator: "https://bad.example" },
+    { url: e.url + "Extra" },
+    { url: e.url.replace(".org", ".org.fake") },
+    { requestBody: raw("{") },
+    { method: "GET" },
+    ...[{ mode: "run" }, { usercode: " " }, { slug: "other" }].map((x) => ({
+      requestBody: raw(JSON.stringify({ ...body, ...x })),
+    })),
+  ])
+    assert.equal(tufSubmit({ ...e, ...patch }, url), undefined);
 });

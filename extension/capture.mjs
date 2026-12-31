@@ -2,6 +2,11 @@ import { problemLink } from "./core.mjs";
 import { submission } from "./prompts.mjs";
 const extensions = {
   cpp: "cpp",
+  "c#": "cs",
+  js: "js",
+  py: "py",
+  sql: "sql",
+  go: "go",
   c: "c",
   csharp: "cs",
   python: "py",
@@ -43,6 +48,53 @@ export function sourceFromSubmit(event, page) {
     /[?&]contest/i.test(page)
   )
     return;
+  const body = decode(event);
+  return attempt(link, body?.typed_code, body?.lang);
+}
+export const tufSites = { origins: ["https://*.takeuforward.org/*"] };
+export function tufSubmit(event, page) {
+  const link = problemLink(page);
+  if (
+    link?.platform !== "TUF" ||
+    event.method !== "POST" ||
+    event.frameId !== 0 ||
+    event.tabId < 0 ||
+    event.type !== "xmlhttprequest"
+  )
+    return;
+  const source = new URL(page);
+  const endpoint = new URL(event.url);
+  const match = source.pathname.match(/^\/practice\/[\w-]+\/([\w-]+)\/?$/);
+  if (
+    !match ||
+    source.origin !== event.initiator ||
+    !/(^|\.)takeuforward\.org$/.test(source.hostname) ||
+    /[?&](contest|assessment|exam|test)/i.test(page) ||
+    !/^https:\/\/(?:[\w-]+\.)*takeuforward\.org$/.test(endpoint.origin) ||
+    !/\/judge\/submit\/?$/.test(endpoint.pathname)
+  )
+    return;
+  const body = decode(event);
+  const item = body?.data?.usercode ? body.data : body;
+  if (
+    !item ||
+    [body, item].some(
+      (x) =>
+        (x.slug != null && x.slug !== match[1]) ||
+        /run|test|debug|compile|contest|exam|assessment/i.test(String(x.mode)),
+    )
+  )
+    return;
+  const lang = String(item.language ?? "")
+    .trim()
+    .toLowerCase();
+  return attempt(
+    link,
+    item.usercode,
+    /^(c\+\+|cpp)\s*\d*$/.test(lang) ? "cpp" : lang,
+  );
+}
+function decode(event) {
   const chunks = event.requestBody?.raw;
   if (
     !chunks?.length ||
@@ -60,15 +112,15 @@ export function sourceFromSubmit(event, page) {
   } catch {
     return;
   }
-  const code = body?.typed_code;
+  return body;
+}
+function attempt(link, code, lang) {
   if (typeof code !== "string" || !code.trim() || code.length > 150000) return;
   return {
     url: link.url,
     title: link.title.replace(/\b\w/g, (c) => c.toUpperCase()),
     code,
-    language: Object.hasOwn(extensions, body.lang)
-      ? extensions[body.lang]
-      : "txt",
+    language: Object.hasOwn(extensions, lang) ? extensions[lang] : "txt",
     topic: "",
     notes: "",
     confidence: "Confidence unknown",

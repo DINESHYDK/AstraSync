@@ -6,11 +6,12 @@ import {
   sameTarget,
 } from "./core.mjs";
 const $ = (s) => document.querySelector(s);
+import { tufSites } from "./capture.mjs";
 import { sites } from "./prompts.mjs";
 const { local, session } = chrome.storage;
 await chrome.runtime.sendMessage({ type: "ready" });
 async function modes() {
-  const state = await local.get(["target", "autoTarget"]);
+  const state = await local.get(["target", "autoTarget", "tufTarget"]);
   const connected = !!(await session.get("token")).token;
   const auto = !!sameTarget(state.autoTarget, state.target);
   $("#autoToggle").disabled = !auto && (!state.target || !connected);
@@ -34,6 +35,18 @@ async function modes() {
     !!state.target && !state.target.private,
   );
 
+  const tuf = !!sameTarget(state.tufTarget, state.target);
+  $("#tufToggle").disabled = !tuf && (!state.target || !connected);
+  $("#tufToggle").textContent = tuf ? "Disable TUF" : "Enable TUF";
+  $("#tufConsentLine").hidden = tuf;
+  $("#tufState").textContent = $("#autoState").textContent.replace(
+    /^(Off|On) /,
+    tuf ? "On " : "Off ",
+  );
+  $("#tufState").classList.toggle(
+    "warning",
+    !!state.target && !state.target.private,
+  );
   const active =
     !!(await local.get("prompts")).prompts &&
     (await chrome.permissions.contains(sites));
@@ -55,21 +68,31 @@ $("#enable").onclick = async () => {
     notice(e.message, true);
   }
 };
-$("#autoToggle").onclick = async () => {
-  const enabling = $("#autoToggle").textContent === "Turn on";
-  if (enabling && !$("#consent").checked)
-    return notice("Confirm the upload destination and sharing first.", true);
-  try {
-    if (enabling && !(await chrome.permissions.request(sites)))
-      return notice("Site permission declined.", true);
-    await request({ type: "automatic", enabled: enabling, target }, () => {
-      $("#consent").checked = false;
-    });
-    await modes();
-  } catch (e) {
-    notice(e.message, true);
-  }
-};
+for (const tuf of [false, true]) {
+  const toggle = $(tuf ? "#tufToggle" : "#autoToggle");
+  const consent = $(tuf ? "#tufConsent" : "#consent");
+  toggle.onclick = async () => {
+    const enabling = toggle.textContent === (tuf ? "Enable TUF" : "Turn on");
+    if (enabling && !consent.checked)
+      return notice("Confirm the upload destination and sharing first.", true);
+    try {
+      if (
+        enabling &&
+        !(await chrome.permissions.request(tuf ? tufSites : sites))
+      )
+        return notice("Site permission declined.", true);
+      await request(
+        { type: tuf ? "tufAutomatic" : "automatic", enabled: enabling, target },
+        () => {
+          consent.checked = false;
+        },
+      );
+      await modes();
+    } catch (e) {
+      notice(e.message, true);
+    }
+  };
+}
 await modes();
 
 const attempt = $("#attempt"),
@@ -165,7 +188,7 @@ for (const b of document.querySelectorAll("[data-view]"))
   b.onclick = () => show(b.dataset.view);
 async function refresh() {
   const data = await local.get(null);
-  if (!sameTarget(target, data.target)) $("#consent").checked = false;
+  if (!sameTarget(target, data.target)) consent.checked = false;
   target = data.target;
   await modes();
   unlocked = !!(await session.get("token")).token;

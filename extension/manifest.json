@@ -3,7 +3,7 @@
   "minimum_chrome_version": "127",
   "name": "AstraSync",
   "description": "Record coding practice, notes and revision bookmarks. Sync your own code to a GitHub repository you choose.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "permissions": [
     "storage",
     "alarms",
@@ -35,6 +35,7 @@
   },
   "optional_host_permissions": [
     "https://leetcode.com/*",
-    "https://www.leetcode.com/*"
+    "https://www.leetcode.com/*",
+    "https://*.takeuforward.org/*"
   ]
 }

@@ -1,4 +1,4 @@
-# AstraSync 0.4.0
+# AstraSync 0.5.0
 
 [Run the release checklist](TESTING.md) · [Privacy](PRIVACY.md)
 
@@ -32,7 +32,15 @@ The extension source and your practice submissions belong in separate repositori
 3. After the matching submission page opens, AstraSync gives you 20 seconds to cancel, add optional notes, select a verdict or save immediately. If Brave suppresses the popup, open the extension manually on that result page. Closing the popup does not cancel the upload. Without your verdict the entry is **Unverified**. An HTTP success alone cannot establish correctness.
 4. Check Journal for the commit. Turn off auto-sync before switching LeetCode accounts or entering contests. This permission applies to the browser profile, not a specific LeetCode account. Turning off cancels countdowns and leaves queued saves intact. Pause & forget and changing destinations also disable automatic mode.
 
-This feature is experimental. It matches an outgoing practice Submit POST and a new numeric submission URL in the same tab within 90 seconds. It does not call LeetCode APIs or read cookies. Run, history navigation alone, and contest paths are excluded. Avoid browsing history while a submission is in flight. If the site changes its request format, the URL stays unchanged or the site permission is blocked, use Quick save. TUF remains manual. Follow the platform and contest rules.
+This feature is experimental. It matches an outgoing practice Submit POST and a new numeric submission URL in the same tab within 90 seconds. It does not call LeetCode APIs or read cookies. Run, history navigation alone, and contest paths are excluded. Avoid browsing history while a submission is in flight. If the site changes its request format, the URL stays unchanged or the site permission is blocked, use Quick save. Follow the platform and contest rules.
+
+## Automatic TakeUForward practice sync (experimental)
+
+1. In Settings, verify the destination under **TakeUForward auto-sync**. Check the sharing box, choose **Enable TUF** and grant access to takeuforward.org and its subdomains. This setting is independent of LeetCode. Use your own account and only where permitted by [TUF rules](https://takeuforward.org/terms-and-conditions).
+2. Submit your own code from an active regular tab at `/practice/<track>/<problem>`. Stay on that problem. A matching JSON POST to a TUF path ending in `/judge/submit` with `usercode` and a 2xx response starts the same 20-second review. Choose a verdict or leave **Unverified**. Open the toolbar icon during the countdown if needed. Closing the popup still allows the upload.
+3. Check Journal and the configured folder under `tuf/<problem>/`. **Disable TUF** cancels pending TUF reviews. Existing queued uploads remain. Disable before switching accounts. You can revoke site access in the browser.
+
+This is unofficial. The request format is based on [TUFHub's interoperability observations](https://github.com/Arora-Sir/TUFHub/blob/HEAD/src/scripts/tuf/interceptor.js). Tested with simulated traffic. Free-account compatibility still needs a live check. Sheet ticks, external sites, course pages and assessments do not trigger this workflow. If no review appears, check Journal before using Quick save. Problems opened on LeetCode use the LeetCode switch.
 
 ## Save a solution manually
 
@@ -43,7 +51,7 @@ This feature is experimental. It matches an outgoing practice Submit POST and a 
 
 ## Alternative mode · LeetCode submission reminders
 
-Open Settings → LeetCode prompts → Enable and grant optional access to the listed sites. On an active browser tab, a new URL of the form `/problems/<slug>/submissions/<id>/` triggers a reflection popup once per submission ID per browser session. This includes opening a previously unseen history link. If your browser suppresses automatic popups, open the toolbar icon. The URL must change. Keep using Quick Save for TUF, contests and pages without a matching URL.
+Open Settings → LeetCode prompts → Enable and grant optional access to the listed sites. On an active browser tab, a new URL of the form `/problems/<slug>/submissions/<id>/` triggers a reflection popup once per submission ID per browser session. This includes opening a previously unseen history link. If your browser suppresses automatic popups, open the toolbar icon. The URL must change. These reminders apply only to LeetCode.
 
 To automatically upload your **own prepared copy**, paste or send your code to AstraSync from the problem page before submitting. Add any notes, check public sharing if needed, then choose **Arm snapshot** and confirm. Submit in the same foreground tab within ten minutes. The next matching unseen submission URL queues the exact prepared code once, labelled **Unverified**. This does not read later edits, the editor, verdicts, test cases or account cookies. To avoid accidentally triggering it with an old result, do not browse submission history while armed. Use **Cancel snapshot** before changing your code. If you want a specific verdict, use the normal popup after submission and select the result yourself.
 
@@ -81,7 +89,7 @@ Suggested prompt for a mentor with permission to read this history
 
 ## Development
 
-Run `node --test tests/core.test.mjs` with Node 22 or newer. For the browser smoke test install `playwright-core` locally, set `CHROMIUM_PATH` to a Chromium executable supporting unpacked extensions and run `node tests/browser.cjs`. It uses a fresh profile, a fake token and a simulated GitHub API. Run `node tests/upgrade.cjs` from a Git checkout containing commit `163c377` to test a real Chrome profile upgrade. Run `node tests/release.cjs` to simulate an optional site grant, local submission navigation, a remembered token and snapshot uploads across browser restarts. No test pushes to a real practice repository.
+Run `node --test tests/core.test.mjs tests/capture.test.mjs` with Node 22 or newer. For the browser smoke test install `playwright-core` locally, set `CHROMIUM_PATH` to a Chromium executable supporting unpacked extensions and run `node tests/browser.cjs`. It uses a fresh profile, a fake token and a simulated GitHub API. Run `node tests/upgrade.cjs` from a Git checkout containing commit `e9915ac` to test a real Chrome profile upgrade. Run `node tests/release.cjs` to simulate an optional site grant, local submission navigation, a remembered token and snapshot uploads across browser restarts. No test pushes to a real practice repository.
 
 ## Artwork
 

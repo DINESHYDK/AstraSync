@@ -1,5 +1,11 @@
 import { destination, problemLink, record, sameTarget } from "./core.mjs";
-import { sourceFromSubmit, matchResult, toast } from "./capture.mjs";
+import {
+  tufSubmit,
+  tufSites,
+  sourceFromSubmit,
+  matchResult,
+  toast,
+} from "./capture.mjs";
 import { client } from "./github.mjs";
 
 import { remember, recover, forget } from "./device.mjs";
@@ -105,18 +111,23 @@ async function upload() {
 }
 async function handle(m) {
   await restored;
-  if (m.type === "automatic") {
+  if (m.type === "automatic" || m.type === "tufAutomatic") {
+    const tuf = m.type === "tufAutomatic";
     if (!m.enabled) {
-      await stopAuto();
+      await stopAuto(tuf);
       return "Auto-sync disabled. Existing queued saves are unchanged.";
     }
     const { target } = await local.get("target");
     if (
       !sameTarget(m.target, target) ||
-      !(await chrome.permissions.contains(sites)) ||
+      !(await chrome.permissions.contains(tuf ? tufSites : sites)) ||
       !(await session.get("token")).token
     )
       throw Error("Check your site permission and connected destination.");
+    if (tuf) {
+      await local.set({ tufTarget: target });
+      return "TUF auto-sync on for " + target.repo;
+    }
     await disarm();
     await local.remove("prompts");
     await local.set({ autoTarget: target });
@@ -183,6 +194,8 @@ async function handle(m) {
     await client(target, token).checkWrite();
     target.private = privateRepo;
     target.repoId = repoId;
+    if (!sameTarget(target, (await local.get("tufTarget")).tufTarget))
+      await stopAuto(true);
     if (!sameTarget(target, (await local.get("autoTarget")).autoTarget))
       await stopAuto();
     await disarm();
@@ -200,6 +213,7 @@ async function handle(m) {
     );
   }
   if (m.type === "lock") {
+    await stopAuto(true);
     await stopAuto();
     await session.remove("token");
     await local.remove("remembered");
@@ -288,13 +302,16 @@ async function disarm() {
   );
   if (keys.length) await session.remove(keys);
 }
-chrome.permissions.onRemoved.addListener(async () => {
-  if (!(await chrome.permissions.contains(sites))) {
-    await stopAuto();
-    await local.remove("prompts");
-    await disarm();
-  }
-});
+chrome.permissions.onRemoved.addListener(() =>
+  serialize(async () => {
+    if (!(await chrome.permissions.contains(tufSites))) await stopAuto(true);
+    if (!(await chrome.permissions.contains(sites))) {
+      await stopAuto();
+      await local.remove("prompts");
+      await disarm();
+    }
+  }),
+);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.prompts && !changes.prompts.newValue)
     disarm();
@@ -379,13 +396,16 @@ function serialize(job) {
     .then(job)
     .catch((e) => console.warn("AstraSync capture:", e.message));
 }
-async function stopAuto() {
-  await local.remove("autoTarget");
+async function stopAuto(tuf = false) {
+  await local.remove(tuf ? "tufTarget" : "autoTarget");
   const captures = Object.keys(await session.get(null)).filter((k) =>
-    k.startsWith("capture:"),
+    tuf ? k.startsWith("tuf:") : k.startsWith("capture:"),
   );
   if (captures.length) await session.remove(captures);
-  const pending = (await all()).filter((r) => r.status === "reviewing");
+  const pending = (await all()).filter(
+    (r) =>
+      r.status === "reviewing" && r.platform === (tuf ? "TUF" : "LeetCode"),
+  );
   if (pending.length) await local.remove(pending.map((r) => key(r.id)));
 }
 async function startCapture(e) {
@@ -461,13 +481,24 @@ async function pair(tabId, item) {
   )
     return;
   const row = await record({ ...item.data, submissionId }, target);
+  await beginReview(tabId, row);
+}
+async function beginReview(tabId, row) {
+  if (row.platform === "TUF")
+    await session.set({ ["tuf:review:" + tabId]: row.id });
   row.status = "reviewing";
   row.until = Date.now() + 20000;
   await local.set({ [key(row.id)]: row });
   await chrome.alarms.create("finish:" + row.id, { when: row.until });
   setTimeout(() => serialize(() => finalize(row.id, "timer")), 20100);
   const tab = await chrome.tabs.get(tabId);
-  if (!tab.active || submission(tab.url)?.id !== submissionId) return;
+  if (
+    !tab.active ||
+    (row.platform === "TUF"
+      ? problemLink(tab.url)?.url !== row.url
+      : submission(tab.url)?.id !== row.submissionId)
+  )
+    return;
   chrome.scripting
     .executeScript({
       target: { tabId },
@@ -485,7 +516,8 @@ async function finalize(id, action, fields = {}) {
     [slot]: row,
     target,
     autoTarget,
-  } = await local.get([slot, "target", "autoTarget"]);
+    tufTarget,
+  } = await local.get([slot, "target", "autoTarget", "tufTarget"]);
   if (row?.status !== "reviewing") {
     if (action === "timer") return;
     throw Error("The countdown ended. Check Journal for the saved attempt.");
@@ -493,7 +525,7 @@ async function finalize(id, action, fields = {}) {
   if (
     action === "cancel" ||
     !sameTarget(row.target, target) ||
-    !sameTarget(target, autoTarget)
+    !sameTarget(target, row.platform === "TUF" ? tufTarget : autoTarget)
   ) {
     await local.remove(slot);
     return "Cancelled";
@@ -518,6 +550,8 @@ async function finalize(id, action, fields = {}) {
   return "Saved";
 }
 chrome.alarms.onAlarm.addListener((a) => {
+  if (a.name.startsWith("tuf:request:"))
+    serialize(() => session.remove(a.name));
   if (a.name.startsWith("finish:"))
     serialize(() => finalize(a.name.slice(7), "timer"));
   if (a.name.startsWith("capture:"))
@@ -538,7 +572,67 @@ chrome.alarms.onAlarm.addListener((a) => {
       }
     });
 });
-chrome.tabs.onRemoved.addListener((id) => session.remove("capture:" + id));
+chrome.tabs.onRemoved.addListener((id) =>
+  session.remove(["capture:" + id, "tuf:review:" + id]),
+);
+const tufFilter = {
+  urls: [
+    "https://*.takeuforward.org/*/judge/submit*",
+    "https://*.takeuforward.org/judge/submit*",
+  ],
+  types: ["xmlhttprequest"],
+};
+const requestSlot = (e) => "tuf:request:" + e.tabId + ":" + e.requestId;
+chrome.webRequest.onBeforeRequest.addListener(
+  (e) => {
+    if (e.method !== "POST" || e.tabId < 0 || e.frameId !== 0) return;
+    serialize(async () => {
+      await restored;
+      const { target, tufTarget } = await local.get(["target", "tufTarget"]);
+      if (!sameTarget(target, tufTarget) || !(await session.get("token")).token)
+        return;
+      const tab = await chrome.tabs.get(e.tabId);
+      if (!tab.active || tab.incognito) return;
+      const data = tufSubmit(e, tab.url);
+      if (!data) return;
+      const slot = requestSlot(e),
+        expires = Date.now() + 90000;
+      await session.set({ [slot]: { data, target, expires } });
+      await chrome.alarms.create(slot, { when: expires });
+    });
+  },
+  tufFilter,
+  ["requestBody"],
+);
+function finishTuf(e) {
+  if (e.method !== "POST") return;
+  serialize(async () => {
+    const slot = requestSlot(e);
+    const item = (await session.get(slot))[slot];
+    if (!item) return;
+    await session.remove(slot);
+    await chrome.alarms.clear(slot);
+    if (
+      e.error ||
+      !(e.statusCode >= 200 && e.statusCode < 300) ||
+      item.expires <= Date.now()
+    )
+      return;
+    const { target, tufTarget } = await local.get(["target", "tufTarget"]);
+    if (
+      !sameTarget(target, item.target) ||
+      !sameTarget(target, tufTarget) ||
+      !(await chrome.permissions.contains(tufSites))
+    )
+      return;
+    const tab = await chrome.tabs.get(e.tabId);
+    if (problemLink(tab.url)?.url !== item.data.url) return;
+    await beginReview(tab.id, await record(item.data, target));
+  });
+}
+chrome.webRequest.onCompleted.addListener(finishTuf, tufFilter);
+chrome.webRequest.onErrorOccurred.addListener(finishTuf, tufFilter);
+
 serialize(async () => {
   for (const row of await all())
     if (row.status === "reviewing") await finalize(row.id, "timer");

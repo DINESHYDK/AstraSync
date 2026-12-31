@@ -255,6 +255,87 @@ async function start() {
       "Passed auto-sync, Run exclusion, cancellation, notes, popup dismissal and repeat Submit.",
     );
     await page.bringToFront();
+    await problem.route("https://takeuforward.org/**", (r) =>
+      r.fulfill({ contentType: "text/html", body: "<title>Practice</title>" }),
+    );
+    await problem.route("https://backend-go.takeuforward.org/**", (r) =>
+      r.fulfill({
+        status: r.request().url().includes("fail") ? 500 : 200,
+        headers: { "access-control-allow-origin": "*" },
+        body: '{"accepted":true}',
+      }),
+    );
+    await problem.goto(
+      "https://takeuforward.org/practice/dsa/rotate-array?list=a2z",
+    );
+    const tuf = (mode = "submit", suffix = "") =>
+      problem.evaluate(
+        async ([mode, suffix]) => {
+          await fetch(
+            "https://backend-go.takeuforward.org/api/v2/judge/submit" + suffix,
+            {
+              method: "POST",
+              body: JSON.stringify({
+                usercode: "// hello TUF",
+                language: "C++",
+                slug: "rotate-array",
+                mode,
+                extra: "discard me",
+              }),
+            },
+          );
+        },
+        [mode, suffix],
+      );
+    const tufRows = async () =>
+      (await rows()).filter((r) => r.platform === "TUF");
+    await problem.bringToFront();
+    await tuf();
+    await page.waitForTimeout(250);
+    assert.equal((await tufRows()).length, 0);
+    await page.bringToFront();
+    await page.check("#tufConsent");
+    await page.click("#tufToggle");
+    await page.getByText("Disable TUF", { exact: true }).waitFor();
+    await problem.bringToFront();
+    await tuf("run");
+    await tuf("submit", "?fail");
+    await page.waitForTimeout(400);
+    assert.equal((await tufRows()).length, 0);
+    await tuf();
+    await review();
+    const [attempt] = await tufRows();
+    assert.equal(attempt.language, "cpp");
+    assert.equal(attempt.code, "// hello TUF");
+    assert.equal(attempt.verdict, "Unverified");
+    assert.match(attempt.path, /tuf\/rotate-array\//);
+    assert.ok(!JSON.stringify(attempt).includes("discard me"));
+    await page.evaluate(() =>
+      chrome.extension
+        .getViews({ type: "popup" })[0]
+        .document.querySelector("#saveAuto")
+        .click(),
+    );
+    for (let i = 0; i < 40 && (await tufRows())[0]?.status !== "synced"; i++)
+      await page.waitForTimeout(100);
+    assert.equal((await tufRows())[0].status, "synced");
+    await close();
+    await tuf();
+    await review();
+    assert.equal((await tufRows()).length, 2);
+    await close();
+    await page.bringToFront();
+    await page.click("#tufToggle");
+    await page.getByText("Enable TUF", { exact: true }).waitFor();
+    assert.equal((await tufRows()).length, 1);
+    assert.ok(
+      await page.evaluate(
+        async () => !!(await chrome.storage.local.get("autoTarget")).autoTarget,
+      ),
+    );
+    console.log(
+      "Passed TUF opt-in, Run and HTTP failure exclusion, popup, sync, repeat submission and independent disable.",
+    );
     await page.click("#lock");
     await page.waitForSelector("#lock", { state: "hidden" });
     console.log(

@@ -82,7 +82,22 @@ async function init() {
     " / " +
     target.folder +
     (unlocked ? " · Connected" : " · Paused");
-  const { autoTarget } = await local.get("autoTarget");
+  const { autoTarget, tufTarget } = await local.get([
+    "autoTarget",
+    "tufTarget",
+  ]);
+  if (link?.platform === "TUF" && sameTarget(tufTarget, target)) {
+    $("#platform").textContent = "TUF · Auto-sync";
+    const slot = "tuf:review:" + tab.id;
+    const k = "attempt:" + (await session.get(slot))[slot];
+    const row = (await local.get(k))[k];
+    if (
+      row?.status === "reviewing" &&
+      row.url === link.url &&
+      sameTarget(row.target, target)
+    )
+      return review(row);
+  }
   if (sameTarget(autoTarget, target) && link?.platform === "LeetCode") {
     $("#platform").textContent = "LeetCode · Auto-sync";
     const entry =

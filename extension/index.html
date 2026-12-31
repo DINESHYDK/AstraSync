@@ -42,6 +42,11 @@
 <p>Use only on your own practice account. Skip contests and shared computers. Automatic mode replaces reminders and snapshots while enabled.</p>
 <label class="check" id="consentLine"><input id="consent" type="checkbox"> I agree to automatically upload each matching submission, including public publication if my repository is public.</label>
 </div>
+<div class="card"><div class="line"><h2>TakeUForward auto-sync</h2><button id="tufToggle" type="button">Enable TUF</button></div>
+<p id="tufState"></p>
+<p>Experimental · Save your own code from matching TUF practice submissions. After a successful request you have 20 seconds to add notes, choose a result or cancel. The default is Unverified. Use only where permitted.</p>
+<label class="check" id="tufConsentLine"><input id="tufConsent" type="checkbox"> I agree to upload every matching TUF attempt and notes automatically, including publishing them publicly if my repository is public.</label>
+</div>
 <div class="card"><div class="line"><h2>LeetCode prompts</h2><button type="button" id="enable">Enable</button></div>
 <p id="mode"></p><p>Open the popup on a submission page, including history links. The browser shares the URL only. Optionally arm your own snapshot from the problem popup before submitting.</p></div>
 <form id="setup" class="card">
