@@ -82,6 +82,26 @@ async function init() {
     " / " +
     target.folder +
     (unlocked ? " · Connected" : " · Paused");
+  const { autoTarget } = await local.get("autoTarget");
+  if (sameTarget(autoTarget, target) && link?.platform === "LeetCode") {
+    $("#platform").textContent = "LeetCode · Auto-sync";
+    const entry =
+      submitted &&
+      Object.values(await local.get(null)).find(
+        (r) => r.submissionId === submitted.id && sameTarget(r.target, target),
+      );
+    if (entry?.status === "reviewing") {
+      await review(entry);
+      return;
+    }
+    if (entry) {
+      savedId = entry.id;
+      $("#done").hidden = false;
+      $("#again").hidden = true;
+      await result();
+      return;
+    }
+  }
   if (prompt?.saved) {
     savedId = prompt.saved;
     $("#done").hidden = false;
@@ -266,4 +286,63 @@ $("#arm").onclick = async () => {
   status(reply.error || reply.message, !!reply.error);
   if (!reply.error) btn.textContent = "Cancel snapshot";
 };
+async function review(entry) {
+  const panel = $("#review");
+  panel.hidden = false;
+  $("#reviewTitle").textContent = entry.title;
+  $("#reflection").value = entry.notes;
+  $("#outcome").value = entry.verdict;
+  const tick = () =>
+    ($("#countdown").textContent =
+      "Auto-save in " +
+      Math.max(0, Math.ceil((entry.until - Date.now()) / 1000)) +
+      "s · " +
+      entry.language +
+      " · " +
+      entry.code.split("\n").length +
+      " lines");
+  tick();
+  const clock = setInterval(tick, 300);
+  const k = "attempt:" + entry.id;
+  async function update() {
+    const row = (await local.get(k))[k];
+    if (row?.status === "reviewing") return;
+    clearInterval(clock);
+    panel.hidden = true;
+    if (!row) {
+      status("Cancelled. Nothing was uploaded.");
+      return;
+    }
+    savedId = entry.id;
+    $("#done").hidden = false;
+    $("#again").hidden = true;
+    await result();
+  }
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes[k]) update();
+  });
+  const data = () => ({
+    notes: $("#reflection").value,
+    verdict: $("#outcome").value,
+    revision: $("#revisit").checked,
+  });
+  panel.oninput = () =>
+    chrome.runtime.sendMessage({ type: "reflect", id: entry.id, data: data() });
+  for (const [id, action] of [
+    ["#saveAuto", "save"],
+    ["#cancelAuto", "cancel"],
+  ]) {
+    $(id).onclick = async () => {
+      const reply = await chrome.runtime.sendMessage({
+        type: "finishAuto",
+        id: entry.id,
+        action,
+        data: data(),
+      });
+      if (reply.error) status(reply.error, true);
+      await update();
+    };
+  }
+  await update();
+}
 await init();

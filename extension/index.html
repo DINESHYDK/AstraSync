@@ -36,6 +36,12 @@
 </form>
 </section>
 <section id="settings" hidden>
+<div class="card"><div class="line"><h2>LeetCode auto-sync</h2><button id="autoToggle" type="button">Turn on</button></div>
+<p id="autoState"></p>
+<p>On practice pages, save the code you send with Submit to your connected repository when a new submission link appears. Each attempt includes failures. A 20-second countdown lets you edit the verdict, add notes or cancel. Without a verdict it saves as Unverified.</p>
+<p>Use only on your own practice account. Skip contests and shared computers. Automatic mode replaces reminders and snapshots while enabled.</p>
+<label class="check" id="consentLine"><input id="consent" type="checkbox"> I agree to automatically upload each matching submission, including public publication if my repository is public.</label>
+</div>
 <div class="card"><div class="line"><h2>LeetCode prompts</h2><button type="button" id="enable">Enable</button></div>
 <p id="mode"></p><p>Open the popup on a submission page, including history links. The browser shares the URL only. Optionally arm your own snapshot from the problem popup before submitting.</p></div>
 <form id="setup" class="card">

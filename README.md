@@ -1,4 +1,4 @@
-# AstraSync 0.3.0
+# AstraSync 0.4.0
 
 [Run the release checklist](TESTING.md) · [Privacy](PRIVACY.md)
 
@@ -25,14 +25,23 @@ The extension source and your practice submissions belong in separate repositori
 4. Paste the token and click **Verify & connect**. This verifies branch access and writes a constant, unattached Git blob to check Contents permission. It creates no file or commit. Branch rules can still block the final push. Public destinations require explicit confirmation. Code and notes are both committed.
 5. Select **Remember on this device** before connecting to restore access after restart. The token field clears on purpose. Settings shows Connected or Disconnected. On shared computers leave Remember off. **Pause & forget** erases the saved login and cancels armed snapshots. In-flight writes can still finish.
 
-## Save a solution
+## Automatic LeetCode practice sync
+
+1. Connect GitHub first. Prefer a private repository. In Settings check the destination under **LeetCode auto-sync**, acknowledge the sharing notice and click **Turn on**. Grant the optional LeetCode permission. This switches off the older reminder mode.
+2. On your own account in a regular browser window, submit from the foreground LeetCode practice tab. No copying or arming required. Stay on the page while the new result URL loads. Each matching attempt can be published, even an unsuccessful one.
+3. After the matching submission page opens, AstraSync gives you 20 seconds to cancel, add optional notes, select a verdict or save immediately. If Brave suppresses the popup, open the extension manually on that result page. Closing the popup does not cancel the upload. Without your verdict the entry is **Unverified**. An HTTP success alone cannot establish correctness.
+4. Check Journal for the commit. Turn off auto-sync before switching LeetCode accounts or entering contests. This permission applies to the browser profile, not a specific LeetCode account. Turning off cancels countdowns and leaves queued saves intact. Pause & forget and changing destinations also disable automatic mode.
+
+This feature is experimental. It matches an outgoing practice Submit POST and a new numeric submission URL in the same tab within 90 seconds. It does not call LeetCode APIs or read cookies. Run, history navigation alone, and contest paths are excluded. Avoid browsing history while a submission is in flight. If the site changes its request format, the URL stays unchanged or the site permission is blocked, use Quick save. TUF remains manual. Follow the platform and contest rules.
+
+## Save a solution manually
 
 1. Copy your own code. On the problem tab press **Alt + Shift + S** or click the extension icon for a compact popup. Alternatively, select your code and right-click **Save selected code in AstraSync** if the editor allows it. Check whitespace and indentation. Paste manually if the selection is incomplete. Change conflicts at `chrome://extensions/shortcuts`.
 2. Check the suggested URL and title. Use a specific problem link rather than the A2Z sheet link. Query parameters and fragments are removed. For another problem, paste its HTTPS URL. Supported domains include leetcode.com, takeuforward.org and its Plus subdomain.
 3. Select the language and actual result, then paste your code. Optionally add a topic, assistance, confidence, notes or **Review later**.
-4. Verify the destination and click **Save & sync** or press Ctrl + Enter. Public destinations require confirmation for each save. Unsubmitted popup drafts stay in session memory for the same tab and problem until the tab closes, you save, or the session ends. Check Journal for **Synced** and follow the commit link. A queued entry is local until GitHub confirms the write. The toolbar badge shows a pending count or **!** on error. Click **Journal** for the dashboard or the gear for Settings.
+4. Verify the destination and click **Save & sync** or press Ctrl + Enter. Public destinations require confirmation for each manual save. Unsubmitted popup drafts stay in session memory for the same tab and problem until the tab closes, you save, or the session ends. Check Journal for **Synced** and follow the commit link. A queued entry is local until GitHub confirms the write. The toolbar badge shows a pending count or **!** on error. Click **Journal** for the dashboard or the gear for Settings.
 
-## LeetCode submission reminders
+## Alternative mode · LeetCode submission reminders
 
 Open Settings → LeetCode prompts → Enable and grant optional access to the listed sites. On an active browser tab, a new URL of the form `/problems/<slug>/submissions/<id>/` triggers a reflection popup once per submission ID per browser session. This includes opening a previously unseen history link. If your browser suppresses automatic popups, open the toolbar icon. The URL must change. Keep using Quick Save for TUF, contests and pages without a matching URL.
 
@@ -72,7 +81,7 @@ Suggested prompt for a mentor with permission to read this history
 
 ## Development
 
-Run `node --test tests/core.test.mjs` with Node 22 or newer. For the browser smoke test install `playwright-core` locally, set `CHROMIUM_PATH` to a Chromium executable supporting unpacked extensions and run `node tests/browser.cjs`. It uses a fresh profile, a fake token and a simulated GitHub API. Run `node tests/upgrade.cjs` from a Git checkout containing commit `d7c48c1` to test a real Chrome profile upgrade. Run `node tests/release.cjs` to simulate an optional site grant, local submission navigation, a remembered token and snapshot uploads across browser restarts. No test pushes to a real practice repository.
+Run `node --test tests/core.test.mjs` with Node 22 or newer. For the browser smoke test install `playwright-core` locally, set `CHROMIUM_PATH` to a Chromium executable supporting unpacked extensions and run `node tests/browser.cjs`. It uses a fresh profile, a fake token and a simulated GitHub API. Run `node tests/upgrade.cjs` from a Git checkout containing commit `163c377` to test a real Chrome profile upgrade. Run `node tests/release.cjs` to simulate an optional site grant, local submission navigation, a remembered token and snapshot uploads across browser restarts. No test pushes to a real practice repository.
 
 ## Artwork
 

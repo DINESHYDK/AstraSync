@@ -1,9 +1,39 @@
-import { problemLink, languages, weekly, summary } from "./core.mjs";
+import {
+  problemLink,
+  languages,
+  weekly,
+  summary,
+  sameTarget,
+} from "./core.mjs";
 const $ = (s) => document.querySelector(s);
 import { sites } from "./prompts.mjs";
 const { local, session } = chrome.storage;
 await chrome.runtime.sendMessage({ type: "ready" });
 async function modes() {
+  const state = await local.get(["target", "autoTarget"]);
+  const connected = !!(await session.get("token")).token;
+  const auto = !!sameTarget(state.autoTarget, state.target);
+  $("#autoToggle").disabled = !auto && (!state.target || !connected);
+  $("#autoToggle").textContent = auto ? "Turn off" : "Turn on";
+  $("#consentLine").hidden = auto;
+  $("#enable").disabled = auto;
+  $("#enable").closest(".card").hidden = auto;
+  $("#autoState").textContent = state.target
+    ? (auto ? "On" : "Off") +
+      " · " +
+      (state.target.private ? "Private" : "PUBLIC") +
+      " · " +
+      state.target.repo +
+      " / " +
+      state.target.branch +
+      " / " +
+      state.target.folder
+    : "Connect GitHub below to start.";
+  $("#autoState").classList.toggle(
+    "warning",
+    !!state.target && !state.target.private,
+  );
+
   const active =
     !!(await local.get("prompts")).prompts &&
     (await chrome.permissions.contains(sites));
@@ -20,6 +50,21 @@ $("#enable").onclick = async () => {
     } else if (await chrome.permissions.request(sites)) {
       await local.set({ prompts: true });
     } else notice("Permission declined. Quick save is still available.", true);
+    await modes();
+  } catch (e) {
+    notice(e.message, true);
+  }
+};
+$("#autoToggle").onclick = async () => {
+  const enabling = $("#autoToggle").textContent === "Turn on";
+  if (enabling && !$("#consent").checked)
+    return notice("Confirm the upload destination and sharing first.", true);
+  try {
+    if (enabling && !(await chrome.permissions.request(sites)))
+      return notice("Site permission declined.", true);
+    await request({ type: "automatic", enabled: enabling, target }, () => {
+      $("#consent").checked = false;
+    });
     await modes();
   } catch (e) {
     notice(e.message, true);
@@ -120,7 +165,9 @@ for (const b of document.querySelectorAll("[data-view]"))
   b.onclick = () => show(b.dataset.view);
 async function refresh() {
   const data = await local.get(null);
+  if (!sameTarget(target, data.target)) $("#consent").checked = false;
   target = data.target;
+  await modes();
   unlocked = !!(await session.get("token")).token;
   rows = Object.entries(data)
     .filter(([k]) => k.startsWith("attempt:"))

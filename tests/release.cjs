@@ -154,6 +154,107 @@ async function start() {
     assert.equal((await rows()).length, 1);
     await close();
     await page.bringToFront();
+    await page.check("#consent");
+    await page.click("#autoToggle");
+    await page.getByText("Turn off", { exact: true }).waitFor();
+    await problem.bringToFront();
+    await route("/problems/two-sum/");
+    const submit = async (id, action = "submit") =>
+      problem.evaluate(
+        async ([id, action]) => {
+          await fetch("/problems/two-sum/" + action + "/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              lang: "cpp",
+              typed_code: "// demo " + id,
+              unrelated: "discard me",
+            }),
+          });
+          history.pushState(
+            null,
+            "",
+            "/problems/two-sum/submissions/" + id + "/",
+          );
+        },
+        [id, action],
+      );
+    const review = () =>
+      page.waitForFunction(
+        () =>
+          chrome.extension
+            .getViews({ type: "popup" })[0]
+            ?.document.querySelector("#review")?.hidden === false,
+      );
+    async function saved(id, verdict) {
+      for (let i = 0; i < 130; i++) {
+        if (
+          (await rows()).some(
+            (r) =>
+              r.submissionId === id &&
+              r.status === "synced" &&
+              r.verdict === verdict,
+          )
+        )
+          return;
+        await page.waitForTimeout(200);
+      }
+      throw Error("Missing sync " + JSON.stringify(await rows()));
+    }
+    await submit("6000", "interpret_solution");
+    await page.waitForTimeout(350);
+    assert.equal((await rows()).length, 1);
+    await submit("6001");
+    await review();
+    assert.ok((await rows()).some((r) => r.code === "// demo 6001"));
+    await page.evaluate(() =>
+      chrome.extension
+        .getViews({ type: "popup" })[0]
+        .document.querySelector("#cancelAuto")
+        .click(),
+    );
+    await page.waitForFunction(
+      async () =>
+        !Object.values(await chrome.storage.local.get(null)).some(
+          (v) => v.status === "reviewing",
+        ),
+    );
+    await close();
+    assert.equal((await rows()).length, 1);
+    await submit("6002");
+    await review();
+    await page.evaluate(() => {
+      const w = chrome.extension.getViews({ type: "popup" })[0];
+      const field = w.document.querySelector("#reflection");
+      field.value = "my note";
+      field.dispatchEvent(new w.Event("input", { bubbles: true }));
+    });
+    await close();
+    await saved("6002", "Unverified");
+    assert.equal(
+      (await rows()).find((v) => v.submissionId === "6002").notes,
+      "my note",
+    );
+    assert.ok(
+      !JSON.stringify(await sw.evaluate(() => calls)).includes("discard me"),
+    );
+    await submit("6003");
+    await review();
+    await page.evaluate(() => {
+      const d = chrome.extension.getViews({ type: "popup" })[0].document;
+      d.querySelector("#outcome").value = "Accepted";
+      d.querySelector("#saveAuto").click();
+    });
+    await saved("6003", "Accepted");
+    assert.equal(
+      await sw.evaluate(() => calls.filter((c) => c[1] === "PATCH").length),
+      3,
+    );
+    await close();
+    console.log(
+      "Passed auto-sync, Run exclusion, cancellation, notes, popup dismissal and repeat Submit.",
+    );
+    await page.bringToFront();
     await page.click("#lock");
     await page.waitForSelector("#lock", { state: "hidden" });
     console.log(

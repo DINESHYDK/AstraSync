@@ -1,10 +1,10 @@
-# Test AstraSync 0.3.0
+# Test AstraSync 0.4.0
 
 ## 1. Upgrade without losing your queue
 
 - [ ] In the old Journal, download any queued code and copy its notes as a backup. Record the extension ID and path shown in Chrome's extension details.
 - [ ] Update the same checkout with `git pull --ff-only` or copy the new extension files over that same folder. Keep the folder location and Chrome profile unchanged. Do **not** uninstall or remove the old extension.
-- [ ] Close old AstraSync tabs. Open `chrome://extensions`, enable Developer mode and click the circular **Reload** icon on AstraSync. Confirm **0.3.0** and the same ID. Restarting the browser alone can leave the old worker running.
+- [ ] Close old AstraSync tabs. Open `chrome://extensions`, enable Developer mode and click the circular **Reload** icon on AstraSync. Confirm **0.4.0** and the same ID. Restarting the browser alone can leave the old worker running.
 - [ ] Click the pinned icon. A popup should open over the active page. Click Journal and confirm previous entries remain. Check every queued entry before reconnecting. Reconnecting will retry pending uploads to the matching destination, including previously approved public submissions.
 
 ## 2. Verify a real write
@@ -27,7 +27,15 @@ Use an initialized private test repository and a fine-grained token limited to t
 - [ ] Search by topic, filter Review later, toggle the theme and export Markdown. Compare the last 168 hours with the saved entries. Reported results come from the user. The export excludes source and tokens.
 - [ ] Restart with Remember off and check that pending code survives and the token clears. Repeat with Remember on and confirm automatic reconnection. Use Pause & forget and restart to verify removal.
 
-## 4. Test LeetCode prompts
+## 4. Test auto-sync on a private repository
+
+- [ ] Check the exact destination, opt in and click Turn on. Grant the site permission. Run a solution without submitting. No upload should occur.
+- [ ] Submit a practice attempt. Look for a 20-second countdown. Cancel and check that there is no commit.
+- [ ] Submit again, add a note and close the popup. Check for a single commit after the countdown. Compare the saved code, language, note and submission ID with the attempt. The verdict defaults to Unverified.
+- [ ] Submit another attempt of the same problem, set the verdict and click Save now. Check for a second distinct commit. Revisiting old history alone must not create commits.
+- [ ] Turn off auto-sync. Check that submitting again does not publish anything. Re-enable only for personal practice.
+
+## 5. Test LeetCode prompts
 
 - [ ] Enable prompts in Settings. Use a private test destination. Submit in a foreground practice tab and check for the popup on a new submission URL. Close it without saving. No new commit should appear.
 - [ ] Return to the problem, paste a harmless test copy in the popup and click Arm snapshot. Confirm, then submit in that same tab within ten minutes. Verify one Unverified attempt with the expected code and submission ID. Opening a previously unseen history link for this problem can trigger this upload too.

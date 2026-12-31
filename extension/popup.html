@@ -16,6 +16,13 @@
 <button id="connect" class="primary">Connect GitHub ↗</button>
 </div>
 <div id="status" role="status" hidden></div>
+<section id="review" hidden>
+<h2 id="reviewTitle"></h2><p id="countdown"></p>
+<label>Result (optional)<select id="outcome"><option>Unverified</option><option>Accepted</option><option>Wrong answer</option><option>Time limit</option><option>Runtime error</option><option>Compile error</option><option>Memory limit</option></select></label>
+<label>Any notes?<textarea maxlength="4000" id="reflection" rows="3" placeholder="Optional · Save now to include your notes"></textarea></label>
+<label class="check"><input type="checkbox" id="revisit">Review later</label>
+<div class="actions"><button id="cancelAuto">Cancel upload</button><button id="saveAuto" class="primary">Save now ↗</button></div>
+</section>
 <form id="capture" hidden>
 <div class="group"><label>Problem<input name="title" maxlength="110" required placeholder="Problem name"></label><button id="link" type="button" aria-expanded="false">Edit link</button></div>
 <label id="urlField">Problem URL<input type="url" name="url" maxlength="500" required placeholder="LeetCode or Take U Forward link"></label>

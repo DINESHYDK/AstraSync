@@ -122,3 +122,13 @@ summary {
 #status.error {
   color: light-dark(#953318, #ffb599);
 }
+#review > * {
+  margin-top: 12px;
+}
+#reviewTitle {
+  overflow-wrap: anywhere;
+}
+#countdown {
+  color: var(--accent);
+  font-weight: 650;
+}

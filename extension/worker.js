@@ -1,4 +1,5 @@
 import { destination, problemLink, record, sameTarget } from "./core.mjs";
+import { sourceFromSubmit, matchResult, toast } from "./capture.mjs";
 import { client } from "./github.mjs";
 
 import { remember, recover, forget } from "./device.mjs";
@@ -104,6 +105,38 @@ async function upload() {
 }
 async function handle(m) {
   await restored;
+  if (m.type === "automatic") {
+    if (!m.enabled) {
+      await stopAuto();
+      return "Auto-sync disabled. Existing queued saves are unchanged.";
+    }
+    const { target } = await local.get("target");
+    if (
+      !sameTarget(m.target, target) ||
+      !(await chrome.permissions.contains(sites)) ||
+      !(await session.get("token")).token
+    )
+      throw Error("Check your site permission and connected destination.");
+    await disarm();
+    await local.remove("prompts");
+    await local.set({ autoTarget: target });
+    return "Auto-sync on for " + target.repo;
+  }
+  if (m.type === "reflect") {
+    const k = key(m.id),
+      row = (await local.get(k))[k];
+    if (row?.status === "reviewing")
+      await local.set({
+        [k]: {
+          ...row,
+          notes: m.data.notes,
+          verdict: m.data.verdict,
+          revision: m.data.revision,
+        },
+      });
+    return "Updated";
+  }
+  if (m.type === "finishAuto") return finalize(m.id, m.action, m.data);
   if (m.type === "ready") return { ready: true };
   if (m.type === "save" && m.tabId) await session.remove("armed:" + m.tabId);
   if (m.type === "arm") {
@@ -150,6 +183,8 @@ async function handle(m) {
     await client(target, token).checkWrite();
     target.private = privateRepo;
     target.repoId = repoId;
+    if (!sameTarget(target, (await local.get("autoTarget")).autoTarget))
+      await stopAuto();
     await disarm();
     await session.remove("token");
     await local.remove("remembered");
@@ -165,6 +200,7 @@ async function handle(m) {
     );
   }
   if (m.type === "lock") {
+    await stopAuto();
     await session.remove("token");
     await local.remove("remembered");
     await forget();
@@ -220,7 +256,9 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
 });
 
 async function badge() {
-  const pending = (await all()).filter((r) => r.status === "queued");
+  const pending = (await all()).filter(
+    (r) => r.status === "queued" || r.status === "reviewing",
+  );
   const { token } = await session.get("token");
   const error = pending.some((r) => r.error);
   const text = error ? "!" : pending.length ? String(pending.length) : "";
@@ -252,6 +290,7 @@ async function disarm() {
 }
 chrome.permissions.onRemoved.addListener(async () => {
   if (!(await chrome.permissions.contains(sites))) {
+    await stopAuto();
     await local.remove("prompts");
     await disarm();
   }
@@ -262,6 +301,18 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 // Browser navigation provides an ID, never a verdict or the submitted code.
 async function onRoute(id, url) {
+  if ((await local.get("autoTarget")).autoTarget) {
+    const k = "capture:" + id,
+      item = (await session.get(k))[k];
+    if (item && problemLink(url)?.url !== item.data.url)
+      await session.remove(k);
+    else if (item && matchResult(item, url)) {
+      item.url = url;
+      await session.set({ [k]: item });
+      await pair(id, item);
+    }
+    return;
+  }
   if (
     !(await chrome.permissions.contains(sites)) ||
     !(await local.get("prompts")).prompts
@@ -308,6 +359,187 @@ async function onRoute(id, url) {
   await chrome.action.openPopup({ windowId: tab.windowId }).catch(() => {});
 }
 chrome.tabs.onUpdated.addListener((id, change) => {
-  if (!change.url) return;
+  if (!change.url || !change.url.match(/^https:\/\/(?:www\.)?leetcode\.com\//))
+    return;
   chain = chain.then(() => onRoute(id, change.url)).catch(() => {});
+});
+
+// Only practice Submit requests, never headers, cookies, response bodies or Run.
+const filter = {
+  urls: [
+    "https://leetcode.com/problems/*/submit/*",
+    "https://www.leetcode.com/problems/*/submit/*",
+    "https://leetcode.com/problems/*/submit",
+    "https://www.leetcode.com/problems/*/submit",
+  ],
+  types: ["xmlhttprequest"],
+};
+function serialize(job) {
+  chain = chain
+    .then(job)
+    .catch((e) => console.warn("AstraSync capture:", e.message));
+}
+async function stopAuto() {
+  await local.remove("autoTarget");
+  const captures = Object.keys(await session.get(null)).filter((k) =>
+    k.startsWith("capture:"),
+  );
+  if (captures.length) await session.remove(captures);
+  const pending = (await all()).filter((r) => r.status === "reviewing");
+  if (pending.length) await local.remove(pending.map((r) => key(r.id)));
+}
+async function startCapture(e) {
+  await restored;
+  const { target, autoTarget } = await local.get(["target", "autoTarget"]);
+  if (!sameTarget(target, autoTarget) || !(await session.get("token")).token)
+    return;
+  const tab = await chrome.tabs.get(e.tabId);
+  if (tab.incognito || !tab.active) return;
+  const data = sourceFromSubmit(e, tab.url);
+  if (!data) {
+    if (
+      tab.url?.startsWith(e.initiator + "/problems/") &&
+      e.url.includes("/submit/")
+    ) {
+      await session.remove("capture:" + tab.id);
+      chrome.scripting
+        .executeScript({
+          target: { tabId: tab.id },
+          func: toast,
+          args: ["Could not capture this attempt. Use Quick save."],
+        })
+        .catch(() => {});
+    }
+    return;
+  }
+  const slot = "capture:" + tab.id;
+  await session.set({
+    [slot]: {
+      data,
+      target,
+      request: e.requestId,
+      previous: submission(tab.url)?.id,
+      expires: Date.now() + 90000,
+    },
+  });
+  await chrome.alarms.create(slot, { when: Date.now() + 91000 });
+}
+chrome.webRequest.onBeforeRequest.addListener(
+  (e) => {
+    if (e.method === "POST") serialize(() => startCapture(e));
+  },
+  filter,
+  ["requestBody"],
+);
+function complete(e) {
+  if (e.method !== "POST") return;
+  serialize(async () => {
+    const slot = "capture:" + e.tabId;
+    const item = (await session.get(slot))[slot];
+    if (!item || item.request !== e.requestId) return;
+    if (e.error || e.statusCode < 200 || e.statusCode >= 300)
+      return session.remove(slot);
+    item.ok = true;
+    await session.set({ [slot]: item });
+    await pair(e.tabId, item);
+  });
+}
+chrome.webRequest.onCompleted.addListener(complete, filter);
+chrome.webRequest.onErrorOccurred.addListener(complete, filter);
+async function pair(tabId, item) {
+  if (!item.ok) return;
+  const submissionId = matchResult(item, item.url);
+  if (!submissionId) return;
+  await session.remove("capture:" + tabId);
+  const { target, autoTarget } = await local.get(["target", "autoTarget"]);
+  if (!sameTarget(target, item.target) || !sameTarget(target, autoTarget))
+    return;
+  if (
+    (await all()).some(
+      (r) => r.submissionId === submissionId && sameTarget(target, r.target),
+    )
+  )
+    return;
+  const row = await record({ ...item.data, submissionId }, target);
+  row.status = "reviewing";
+  row.until = Date.now() + 20000;
+  await local.set({ [key(row.id)]: row });
+  await chrome.alarms.create("finish:" + row.id, { when: row.until });
+  setTimeout(() => serialize(() => finalize(row.id, "timer")), 20100);
+  const tab = await chrome.tabs.get(tabId);
+  if (!tab.active || submission(tab.url)?.id !== submissionId) return;
+  chrome.scripting
+    .executeScript({
+      target: { tabId },
+      func: toast,
+      args: [
+        "Code captured. Auto-save in 20 seconds. Open AstraSync to add notes or cancel.",
+      ],
+    })
+    .catch(() => {});
+  chrome.action.openPopup({ windowId: tab.windowId }).catch(() => {});
+}
+async function finalize(id, action, fields = {}) {
+  const slot = key(id);
+  const {
+    [slot]: row,
+    target,
+    autoTarget,
+  } = await local.get([slot, "target", "autoTarget"]);
+  if (row?.status !== "reviewing") {
+    if (action === "timer") return;
+    throw Error("The countdown ended. Check Journal for the saved attempt.");
+  }
+  if (
+    action === "cancel" ||
+    !sameTarget(row.target, target) ||
+    !sameTarget(target, autoTarget)
+  ) {
+    await local.remove(slot);
+    return "Cancelled";
+  }
+  if (action === "timer" && row.until > Date.now()) {
+    await chrome.alarms.create("finish:" + id, { when: row.until });
+    return;
+  }
+  const updated = await record(
+    {
+      ...row,
+      notes: fields.notes ?? row.notes,
+      verdict: fields.verdict || row.verdict,
+      revision: fields.revision ?? row.revision,
+    },
+    target,
+    new Date(row.created),
+  );
+  updated.id = id;
+  await local.set({ [slot]: updated });
+  drain();
+  return "Saved";
+}
+chrome.alarms.onAlarm.addListener((a) => {
+  if (a.name.startsWith("finish:"))
+    serialize(() => finalize(a.name.slice(7), "timer"));
+  if (a.name.startsWith("capture:"))
+    serialize(async () => {
+      const item = (await session.get(a.name))[a.name];
+      if (item?.expires <= Date.now()) {
+        await session.remove(a.name);
+        const tabId = Number(a.name.split(":")[1]);
+        const tab = await chrome.tabs.get(tabId);
+        if (problemLink(tab.url)?.url === item.data.url)
+          chrome.scripting
+            .executeScript({
+              target: { tabId },
+              func: toast,
+              args: ["No matching submission link. Use Quick save."],
+            })
+            .catch(() => {});
+      }
+    });
+});
+chrome.tabs.onRemoved.addListener((id) => session.remove("capture:" + id));
+serialize(async () => {
+  for (const row of await all())
+    if (row.status === "reviewing") await finalize(row.id, "timer");
 });
