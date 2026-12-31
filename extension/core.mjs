@@ -196,7 +196,7 @@ export function weekly(rows) {
       " accepted · " +
       s.review +
       " bookmarked",
-    "Self-reported entries. Missing attempts and unknown assistance cannot be inferred.",
+    "Results are self-reported or detected from the judge. Missing attempts and unknown assistance cannot be inferred.",
     ...rows.map((r) =>
       [
         "## " + r.title,

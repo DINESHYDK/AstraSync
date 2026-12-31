@@ -306,7 +306,10 @@ async function review(entry) {
   panel.hidden = false;
   $("#reviewTitle").textContent = entry.title;
   $("#reflection").value = entry.notes;
-  $("#outcome").value = entry.verdict;
+  let shown = entry.verdict,
+    detected = entry.detected,
+    chosen = !!entry.chosen;
+  $("#outcome").value = shown;
   const tick = () =>
     ($("#countdown").textContent =
       "Auto-save in " +
@@ -315,13 +318,27 @@ async function review(entry) {
       entry.language +
       " · " +
       entry.code.split("\n").length +
-      " lines");
+      " lines" +
+      (detected ? " · Result detected" : ""));
   tick();
   const clock = setInterval(tick, 300);
   const k = "attempt:" + entry.id;
   async function update() {
     const row = (await local.get(k))[k];
-    if (row?.status === "reviewing") return;
+    if (row?.status === "reviewing") {
+      // Show a detected result unless the user already picked one.
+      if (
+        row.detected &&
+        !row.chosen &&
+        !chosen &&
+        $("#outcome").value === shown
+      ) {
+        $("#outcome").value = shown = row.verdict;
+        detected = true;
+        tick();
+      }
+      return;
+    }
     clearInterval(clock);
     panel.hidden = true;
     if (!row) {
@@ -336,11 +353,15 @@ async function review(entry) {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes[k]) update();
   });
-  const data = () => ({
-    notes: $("#reflection").value,
-    verdict: $("#outcome").value,
-    revision: $("#revisit").checked,
-  });
+  const data = () => {
+    chosen ||= $("#outcome").value !== shown;
+    return {
+      notes: $("#reflection").value,
+      // Sent only once picked here, so a detected result is never overwritten.
+      verdict: chosen ? $("#outcome").value : "",
+      revision: $("#revisit").checked,
+    };
+  };
   panel.oninput = () =>
     chrome.runtime.sendMessage({ type: "reflect", id: entry.id, data: data() });
   for (const [id, action] of [

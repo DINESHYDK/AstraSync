@@ -141,6 +141,143 @@ export function matchResult(item, url, now = Date.now()) {
   return result.id;
 }
 
+// Runs in the page and must stay self-contained. It reads only the judge's reply
+// to the page's own result check, then removes itself. Resolves null when unsure.
+export function watchVerdict(platform, slug, timeout) {
+  const store = (window[Symbol.for("astrasync.verdict")] ??= {
+    seen: new Set(),
+  });
+  store.stop?.();
+  return new Promise((resolve) => {
+    const proto = XMLHttpRequest.prototype;
+    const nativeFetch = window.fetch,
+      nativeOpen = proto.open;
+    let mine,
+      done = false;
+    function finish(result) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (mine) store.seen.add(mine);
+      if (window.fetch === fetchHook) window.fetch = nativeFetch;
+      if (proto.open === openHook) proto.open = nativeOpen;
+      if (store.stop === stop) delete store.stop;
+      resolve(result);
+    }
+    const stop = () => finish(null);
+    // The submission ID of a result check, or undefined for any other request.
+    function check(raw) {
+      if (done) return;
+      let url;
+      try {
+        url = new URL(String(raw?.url ?? raw), location.href);
+      } catch {
+        return;
+      }
+      let id;
+      if (platform === "LeetCode") {
+        if (url.origin !== location.origin) return;
+        id = url.pathname.match(
+          /^\/submissions\/detail\/(\d+)\/(?:v2\/)?check\/?$/,
+        )?.[1];
+      } else {
+        if (
+          !/^https:\/\/(?:[\w-]+\.)*takeuforward\.org$/.test(url.origin) ||
+          !/\/judge\/check-submit(?:\/[\w-]+)?\/?$/.test(url.pathname)
+        )
+          return;
+        const asked = url.searchParams.get("slug");
+        if (asked && asked !== slug) return;
+        id =
+          url.searchParams.get("submission_id") ||
+          url.searchParams.get("submissionId") ||
+          url.pathname.match(/check-submit\/([\w-]+)/)?.[1];
+      }
+      if (!id || store.seen.has(id)) return;
+      mine ??= id;
+      return id === mine ? id : undefined;
+    }
+    function read(id, body) {
+      if (done || !body || typeof body !== "object") return;
+      if (platform === "LeetCode") {
+        if (body.state !== "SUCCESS") return;
+        const verdict = {
+          10: "Accepted",
+          11: "Wrong answer",
+          12: "Memory limit",
+          14: "Time limit",
+          15: "Runtime error",
+          20: "Compile error",
+        }[body.status_code];
+        return finish(verdict ? { id, verdict } : null);
+      }
+      // An outer status only describes the HTTP envelope, so read the inner result.
+      let item = body;
+      for (
+        let i = 0;
+        i < 3 && item.data && typeof item.data === "object";
+        i++
+      )
+        item = item.data;
+      const text = [
+        item.verdict,
+        item.submission_status,
+        item.status_text,
+        item.status,
+      ].find((v) => typeof v === "string" && v.trim());
+      const label = (text || "").toLowerCase().replace(/[\s_-]+/g, " ").trim();
+      const passed = item.passed_test_cases ?? item.passedTestCases,
+        total = item.total_test_cases ?? item.totalTestCases;
+      const verdict = [
+        [/^accepted$/, "Accepted"],
+        [/^wrong answer\b/, "Wrong answer"],
+        [/^(time limit|tle$)/, "Time limit"],
+        [/^(memory limit|mle$)/, "Memory limit"],
+        [/^(compile|compilation) error\b/, "Compile error"],
+        [/^runtime error\b/, "Runtime error"],
+      ].find(([pattern]) => pattern.test(label))?.[1];
+      if (verdict === "Accepted" && total > 0 && !(passed >= total))
+        return finish(null);
+      if (verdict) finish({ id, verdict });
+      else if (item.completed === true) finish(null);
+    }
+    function fetchHook(...args) {
+      const reply = nativeFetch.apply(this, args);
+      const id = check(args[0]);
+      if (id)
+        reply
+          .then((r) => (r.ok ? r.clone().json() : null))
+          .then((body) => read(id, body))
+          .catch(() => {});
+      return reply;
+    }
+    function openHook(method, url, ...rest) {
+      const id = check(url);
+      if (id)
+        this.addEventListener(
+          "load",
+          () => {
+            try {
+              if (this.status >= 200 && this.status < 300)
+                read(
+                  id,
+                  this.responseType === "json"
+                    ? this.response
+                    : JSON.parse(this.responseText),
+                );
+            } catch {}
+          },
+          { once: true },
+        );
+      return nativeOpen.call(this, method, url, ...rest);
+    }
+    const timer = setTimeout(stop, timeout);
+    store.stop = stop;
+    window.fetch = fetchHook;
+    proto.open = openHook;
+  });
+}
+
 // A local notice in an isolated world. No page content is read.
 export function toast(text) {
   const slot = "astra-sync-feedback";

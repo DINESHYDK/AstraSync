@@ -86,6 +86,12 @@ async function start() {
         body: "<title>Offline test page</title>",
       }),
     );
+    await problem.route("https://leetcode.com/submissions/detail/**", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ state: "SUCCESS", status_code: 11 }),
+      }),
+    );
     await problem.goto("https://leetcode.com/problems/two-sum/");
     await problem.bringToFront();
     const arm = await page.evaluate(async () => {
@@ -246,9 +252,70 @@ async function start() {
       d.querySelector("#saveAuto").click();
     });
     await saved("6003", "Accepted");
+    await close();
+    const outcome = (value) =>
+      page.waitForFunction(
+        (value) =>
+          chrome.extension
+            .getViews({ type: "popup" })[0]
+            ?.document.querySelector("#outcome")?.value === value,
+        value,
+      );
+    const click = (id) =>
+      page.evaluate(
+        (id) =>
+          chrome.extension
+            .getViews({ type: "popup" })[0]
+            .document.querySelector(id)
+            .click(),
+        id,
+      );
+    const judged = (id) =>
+      problem.evaluate(
+        (id) => fetch("/submissions/detail/" + id + "/check/"),
+        id,
+      );
+    await submit("6004");
+    await review();
+    await judged("6004");
+    await outcome("Wrong answer");
+    await click("#saveAuto");
+    await saved("6004", "Wrong answer");
+    await close();
+    await submit("6005");
+    await review();
+    await page.evaluate(() => {
+      const w = chrome.extension.getViews({ type: "popup" })[0];
+      const field = w.document.querySelector("#outcome");
+      field.value = "Time limit";
+      field.dispatchEvent(new w.Event("input", { bubbles: true }));
+    });
+    await page.waitForFunction(async () =>
+      Object.values(await chrome.storage.local.get(null)).some((r) => r.chosen),
+    );
+    await judged("6005");
+    await page.waitForTimeout(400);
+    await click("#saveAuto");
+    await saved("6005", "Time limit");
+    await close();
+    await submit("6006");
+    await review();
+    await page.evaluate(() => {
+      const w = chrome.extension.getViews({ type: "popup" })[0];
+      const field = w.document.querySelector("#outcome");
+      for (const value of ["Accepted", "Unverified"]) {
+        field.value = value;
+        field.dispatchEvent(new w.Event("input", { bubbles: true }));
+      }
+    });
+    await judged("6006");
+    await page.waitForTimeout(400);
+    await click("#saveAuto");
+    await saved("6006", "Unverified");
+    console.log("Passed detected verdict and user override.");
     assert.equal(
       await sw.evaluate(() => calls.filter((c) => c[1] === "PATCH").length),
-      3,
+      6,
     );
     await close();
     console.log(
@@ -262,7 +329,9 @@ async function start() {
       r.fulfill({
         status: r.request().url().includes("fail") ? 500 : 200,
         headers: { "access-control-allow-origin": "*" },
-        body: '{"accepted":true}',
+        body: r.request().url().includes("check-submit")
+          ? '{"status":"success","data":{"status":"Accepted","completed":true}}'
+          : '{"accepted":true}',
       }),
     );
     await problem.goto(
@@ -310,6 +379,19 @@ async function start() {
     assert.equal(attempt.verdict, "Unverified");
     assert.match(attempt.path, /tuf\/rotate-array\//);
     assert.ok(!JSON.stringify(attempt).includes("discard me"));
+    await problem.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const x = new XMLHttpRequest();
+          x.open(
+            "GET",
+            "https://backend-go.takeuforward.org/api/v2/judge/check-submit?submission_id=t1&slug=rotate-array",
+          );
+          x.onload = resolve;
+          x.send();
+        }),
+    );
+    await outcome("Accepted");
     await page.evaluate(() =>
       chrome.extension
         .getViews({ type: "popup" })[0]
@@ -319,6 +401,7 @@ async function start() {
     for (let i = 0; i < 40 && (await tufRows())[0]?.status !== "synced"; i++)
       await page.waitForTimeout(100);
     assert.equal((await tufRows())[0].status, "synced");
+    assert.equal((await tufRows())[0].verdict, "Accepted");
     await close();
     await tuf();
     await review();

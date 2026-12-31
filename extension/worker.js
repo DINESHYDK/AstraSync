@@ -5,6 +5,7 @@ import {
   sourceFromSubmit,
   matchResult,
   toast,
+  watchVerdict,
 } from "./capture.mjs";
 import { client } from "./github.mjs";
 
@@ -149,7 +150,8 @@ async function handle(m) {
         [k]: {
           ...row,
           notes: m.data.notes,
-          verdict: m.data.verdict,
+          verdict: m.data.verdict || row.verdict,
+          chosen: !!row.chosen || !!m.data.verdict,
           revision: m.data.revision,
         },
       });
@@ -389,7 +391,7 @@ chrome.tabs.onUpdated.addListener((id, change) => {
   chain = chain.then(() => onRoute(id, change.url)).catch(() => {});
 });
 
-// Only practice Submit requests, never headers, cookies, response bodies or Run.
+// Only practice Submit requests, never headers, cookies or Run.
 const filter = {
   urls: [
     "https://leetcode.com/problems/*/submit/*",
@@ -451,6 +453,44 @@ async function startCapture(e) {
     },
   });
   await chrome.alarms.create(slot, { when: Date.now() + 91000 });
+  listen(tab.id, slot, e.requestId, data);
+}
+// Not awaited, so the page can report a verdict while other work continues.
+function listen(tabId, slot, request, data) {
+  const { platform, url } = problemLink(data.url);
+  chrome.scripting
+    .executeScript({
+      target: { tabId },
+      world: "MAIN",
+      func: watchVerdict,
+      args: [platform, url.split("/").filter(Boolean).at(-1), 60000],
+    })
+    .then(([frame]) => {
+      const result = frame?.result;
+      if (result?.verdict)
+        serialize(() => applyVerdict(slot, request, result));
+    })
+    .catch(() => {});
+}
+async function applyVerdict(slot, request, result) {
+  const item = (await session.get(slot))[slot];
+  if (item?.request === request) {
+    item.result = result;
+    return session.set({ [slot]: item });
+  }
+  const row = (await all()).find(
+    (r) => r.status === "reviewing" && r.capture === request,
+  );
+  // A result the user picked wins over the detected one.
+  if (
+    !row ||
+    row.chosen ||
+    (row.submissionId && row.submissionId !== result.id)
+  )
+    return;
+  await local.set({
+    [key(row.id)]: { ...row, verdict: result.verdict, detected: true },
+  });
 }
 chrome.webRequest.onBeforeRequest.addListener(
   (e) => {
@@ -489,9 +529,17 @@ async function pair(tabId, item) {
   )
     return;
   const row = await record({ ...item.data, submissionId }, target);
-  await beginReview(tabId, row);
+  await beginReview(tabId, row, item);
 }
-async function beginReview(tabId, row) {
+async function beginReview(tabId, row, item) {
+  row.capture = item.request;
+  if (
+    item.result &&
+    (!row.submissionId || row.submissionId === item.result.id)
+  ) {
+    row.verdict = item.result.verdict;
+    row.detected = true;
+  }
   if (row.platform === "TUF")
     await session.set({ ["tuf:review:" + tabId]: row.id });
   row.status = "reviewing";
@@ -605,8 +653,11 @@ chrome.webRequest.onBeforeRequest.addListener(
       if (!data) return;
       const slot = requestSlot(e),
         expires = Date.now() + 90000;
-      await session.set({ [slot]: { data, target, expires } });
+      await session.set({
+        [slot]: { data, target, expires, request: e.requestId },
+      });
       await chrome.alarms.create(slot, { when: expires });
+      listen(tab.id, slot, e.requestId, data);
     });
   },
   tufFilter,
@@ -635,7 +686,7 @@ function finishTuf(e) {
       return;
     const tab = await chrome.tabs.get(e.tabId);
     if (problemLink(tab.url)?.url !== item.data.url) return;
-    await beginReview(tab.id, await record(item.data, target));
+    await beginReview(tab.id, await record(item.data, target), item);
   });
 }
 chrome.webRequest.onCompleted.addListener(finishTuf, tufFilter);

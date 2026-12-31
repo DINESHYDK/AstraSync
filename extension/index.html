@@ -44,13 +44,13 @@
 </div>
 <div class="card"><div class="line"><h2>LeetCode auto-sync</h2><button id="autoToggle" type="button">Turn on</button></div>
 <p id="autoState"></p>
-<p>On practice pages, save the code you send with Submit to your connected repository when a new submission link appears. Each attempt includes failures. A 20-second countdown lets you edit the verdict, add notes or cancel. Without a verdict it saves as Unverified.</p>
+<p>On practice pages, save the code you send with Submit to your connected repository when a new submission link appears. Each attempt includes failures. A 20-second countdown lets you check the detected result, add notes or cancel. If the result cannot be detected it saves as Unverified.</p>
 <p>Use only on your own practice account. Skip contests and shared computers. Automatic mode replaces reminders and snapshots while enabled.</p>
 <label class="check" id="consentLine"><input id="consent" type="checkbox"> I agree to automatically upload each matching submission, including public publication if my repository is public.</label>
 </div>
 <div class="card"><div class="line"><h2>TakeUForward auto-sync</h2><button id="tufToggle" type="button">Enable TUF</button></div>
 <p id="tufState"></p>
-<p>Experimental · Save your own code from matching TUF practice submissions. After a successful request you have 20 seconds to add notes, choose a result or cancel. The default is Unverified. Use only where permitted.</p>
+<p>Experimental · Save your own code from matching TUF practice submissions. After a successful request you have 20 seconds to check the detected result, add notes or cancel. If the result cannot be detected it saves as Unverified. Use only where permitted.</p>
 <label class="check" id="tufConsentLine"><input id="tufConsent" type="checkbox"> I agree to upload every matching TUF attempt and notes automatically, including publishing them publicly if my repository is public.</label>
 </div>
 <div class="card"><div class="line"><h2>LeetCode prompts</h2><button type="button" id="enable">Enable</button></div>
@@ -76,5 +76,5 @@
 <div class="pair"><input id="search" type="search" placeholder="Find a problem or topic" aria-label="Search journal"><select id="filter" aria-label="Filter journal"><option>All attempts</option><option>Review later</option><option>Queued</option><option>Synced</option><option>Accepted</option></select></div>
 <div id="entries"></div></div>
 </section>
-<footer>AstraSync · Personal practice journal · Results are self-reported</footer>
+<footer>AstraSync · Personal practice journal · Results are self-reported or detected from the judge</footer>
 </main></body></html>

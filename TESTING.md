@@ -1,13 +1,13 @@
-# Test AstraSync 0.5.1
+# Test AstraSync 0.6.0
 
 ## 1. Upgrade without losing your queue
 
 - [ ] In the old Journal, download any queued code and copy its notes as a backup. Record the extension ID and path shown in Chrome's extension details.
 - [ ] Update the same checkout with `git pull --ff-only` or copy the new extension files over that same folder. Keep the folder location and Chrome profile unchanged. Do **not** uninstall or remove the old extension.
-- [ ] Close old AstraSync tabs. Open `chrome://extensions`, enable Developer mode and click the circular **Reload** icon on AstraSync. Confirm **0.5.1** and the same ID. Restarting the browser alone can leave the old worker running.
+- [ ] Close old AstraSync tabs. Open `chrome://extensions`, enable Developer mode and click the circular **Reload** icon on AstraSync. Confirm **0.6.0** and the same ID. Restarting the browser alone can leave the old worker running.
 - [ ] Click the pinned icon. A popup should open over the active page. Click Journal and confirm previous entries remain. Check every queued entry before reconnecting. Reconnecting will retry pending uploads to the matching destination, including previously approved public submissions.
 
-- [ ] If Settings shows **Reload AstraSync to enable TUF**, keep Developer mode on and click **Reload AstraSync**. Settings should reopen as **v0.5.1** without the card. Reconnect GitHub if the token was session-only, then choose **Enable TUF** and approve the browser's site access prompt.
+- [ ] If Settings shows **Reload AstraSync to enable TUF**, keep Developer mode on and click **Reload AstraSync**. Settings should reopen as **v0.6.0** without the card. Reconnect GitHub if the token was session-only, then choose **Enable TUF** and approve the browser's site access prompt.
 
 ## 2. Verify a real write
 
@@ -33,7 +33,7 @@ Use an initialized private test repository and a fine-grained token limited to t
 
 - [ ] Check the exact destination, opt in and click Turn on. Grant the site permission. Run a solution without submitting. No upload should occur.
 - [ ] Submit a practice attempt. Look for a 20-second countdown. Cancel and check that there is no commit.
-- [ ] Submit again, add a note and close the popup. Check for a single commit after the countdown. Compare the saved code, language, note and submission ID with the attempt. The verdict defaults to Unverified.
+- [ ] Submit again, add a note and close the popup. Check for a single commit after the countdown. Compare the saved code, language, note and submission ID with the attempt. The detected result should match LeetCode.
 - [ ] Submit another attempt of the same problem, set the verdict and click Save now. Check for a second distinct commit. Revisiting old history alone must not create commits.
 - [ ] Turn off auto-sync. Check that submitting again does not publish anything. Re-enable only for personal practice.
 
@@ -52,5 +52,6 @@ Record the extension version, browser version, the action, the status and the er
 
 - [ ] Verify GitHub is connected to a private test destination. Enable TUF separately. Confirm the LeetCode setting stays unchanged.
 - [ ] Open a free TUF practice problem on the site itself. Run should add nothing. Submit your own solution and keep the tab active. Check the 20-second popup, then cancel. No commit should appear.
-- [ ] Submit again, add a note and let the timer finish. Verify one Journal entry, Unverified result and matching full source in the GitHub commit under tuf/. Repeat with a selected result and Save now.
+- [ ] Submit again, add a note and let the timer finish. Verify one Journal entry, a result that matches TUF and matching full source in the GitHub commit under tuf/. Repeat with a selected result and Save now.
+- [ ] Submit one correct and one deliberately wrong solution. Check that the popup shows **Result detected** with the matching result. Pick a different result during a countdown and confirm your choice is the one saved.
 - [ ] Disable TUF and verify a later attempt adds nothing. If detection fails, record only the problem URL, browser version and whether the toast appeared. Keep tokens and request bodies private.

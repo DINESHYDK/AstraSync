@@ -1,4 +1,4 @@
-# AstraSync 0.5.1
+# AstraSync 0.6.0
 
 [Run the release checklist](TESTING.md) · [Privacy](PRIVACY.md)
 
@@ -29,20 +29,26 @@ The extension source and your practice submissions belong in separate repositori
 
 1. Connect GitHub first. Prefer a private repository. In Settings check the destination under **LeetCode auto-sync**, acknowledge the sharing notice and click **Turn on**. Grant the optional LeetCode permission. This switches off the older reminder mode.
 2. On your own account in a regular browser window, submit from the foreground LeetCode practice tab. No copying or arming required. Stay on the page while the new result URL loads. Each matching attempt can be published, even an unsuccessful one.
-3. After the matching submission page opens, AstraSync gives you 20 seconds to cancel, add optional notes, select a verdict or save immediately. If Brave suppresses the popup, open the extension manually on that result page. Closing the popup does not cancel the upload. Without your verdict the entry is **Unverified**. An HTTP success alone cannot establish correctness.
+3. After the matching submission page opens, AstraSync gives you 20 seconds to cancel, add optional notes, select a verdict or save immediately. If Brave suppresses the popup, open the extension manually on that result page. Closing the popup does not cancel the upload. The result is filled in when the judge reports it. See [Detected results](#detected-results).
 4. Check Journal for the commit. Turn off auto-sync before switching LeetCode accounts or entering contests. This permission applies to the browser profile, not a specific LeetCode account. Turning off cancels countdowns and leaves queued saves intact. Pause & forget and changing destinations also disable automatic mode.
 
-This feature is experimental. It matches an outgoing practice Submit POST and a new numeric submission URL in the same tab within 90 seconds. It does not call LeetCode APIs or read cookies. Run, history navigation alone, and contest paths are excluded. Avoid browsing history while a submission is in flight. If the site changes its request format, the URL stays unchanged or the site permission is blocked, use Quick save. Follow the platform and contest rules.
+This feature is experimental. It matches an outgoing practice Submit POST and a new numeric submission URL in the same tab within 90 seconds. It sends no requests of its own to LeetCode and does not read cookies. Run, history navigation alone, and contest paths are excluded. Avoid browsing history while a submission is in flight. If the site changes its request format, the URL stays unchanged or the site permission is blocked, use Quick save. Follow the platform and contest rules.
 
 ## Automatic TakeUForward practice sync (experimental)
 
 If you see **Reload AstraSync** in Settings, save unfinished work, check that **Developer mode** is on at `brave://extensions` or `chrome://extensions`, and click it. With Developer mode off, the browser may disable AstraSync instead of reloading it. If that happens, turn Developer mode on and enable AstraSync again. The browser is still using an earlier permission list. Alternatively, reload the extension at `brave://extensions` or `chrome://extensions` and reopen Settings. Refreshing a tab alone does not reload permissions.
 
 1. In Settings, verify the destination under **TakeUForward auto-sync**. Check the sharing box, choose **Enable TUF** and grant access to takeuforward.org and its subdomains. This setting is independent of LeetCode. Use your own account and only where permitted by [TUF rules](https://takeuforward.org/terms-and-conditions).
-2. Submit your own code from an active regular tab at `/practice/<track>/<problem>`. Stay on that problem. A matching JSON POST to a TUF path ending in `/judge/submit` with `usercode` and a 2xx response starts the same 20-second review. Choose a verdict or leave **Unverified**. Open the toolbar icon during the countdown if needed. Closing the popup still allows the upload.
+2. Submit your own code from an active regular tab at `/practice/<track>/<problem>`. Stay on that problem. A matching JSON POST to a TUF path ending in `/judge/submit` with `usercode` and a 2xx response starts the same 20-second review. The result is filled in when the judge reports it. Open the toolbar icon during the countdown if needed. Closing the popup still allows the upload.
 3. Check Journal and the configured folder under `tuf/<problem>/`. **Disable TUF** cancels pending TUF reviews. Existing queued uploads remain. Disable before switching accounts. You can revoke site access in the browser.
 
 This is unofficial. The request format is based on [TUFHub's interoperability observations](https://github.com/Arora-Sir/TUFHub/blob/HEAD/src/scripts/tuf/interceptor.js). Tested with simulated traffic. Free-account compatibility still needs a live check. Sheet ticks, external sites, course pages and assessments do not trigger this workflow. If no review appears, check Journal before using Quick save. Problems opened on LeetCode use the LeetCode switch.
+
+## Detected results
+
+After an auto-synced Submit, the site's own page asks the judge for the result. AstraSync reads that one reply in the tab and fills in Accepted, Wrong answer, Time limit, Memory limit, Runtime error or Compile error during the countdown. It makes no extra requests. A result you choose in the popup always wins.
+
+The entry stays **Unverified** if the reply takes longer than the countdown, has an unfamiliar format or cannot be tied to your submission. Manual saves, reminders and snapshots do not detect results. The TUF format is based on third-party observations, so check your first few results against the site.
 
 ## Save a solution manually
 
