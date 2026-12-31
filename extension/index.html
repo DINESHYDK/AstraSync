@@ -4,77 +4,77 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AstraSync · Practice journal</title>
+<link rel="icon" href="48.png">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<header><div class="wrap bar">
-<div class="brand"><img src="48.png" width="36" height="36" alt="">AstraSync</div>
-<nav><button data-view="save">Quick save</button><button data-view="journal">Journal</button><button data-view="settings">Settings</button></nav>
-<button id="theme" title="Toggle light and dark" aria-label="Toggle light and dark">◐</button>
-</div></header>
 <main class="wrap">
-<div class="hero"><img class="kitsu" alt="" src="kitsu.svg"><div class="eyebrow" id="eyebrow">PRACTICE JOURNAL</div><h1 id="headline">Save an attempt</h1>
-<button id="connection" data-view="settings">Choose a repository →</button></div>
+<header class="topbar">
+<div class="brand"><img src="48.png" width="26" height="26" alt=""><strong>AstraSync</strong>
+<button id="connection" type="button" data-view="settings"><span class="dot muted" id="repoDot"></span><span id="repoLabel">Connect GitHub →</span></button></div>
+<div class="actions"><nav aria-label="Views"><button type="button" data-view="save">Capture</button><button type="button" data-view="journal">Journal <span id="pip"></span></button><button type="button" data-view="settings">Settings</button></nav>
+<button id="theme" type="button" title="Toggle light and dark" aria-label="Toggle light and dark">◐</button></div>
+</header>
 <p id="notice" role="status" hidden></p>
+
 <section id="save">
-<form id="attempt" class="card">
-<div class="line"><h2>Problem</h2><span class="tag" id="platform">LeetCode / TUF</span></div>
-<div class="pair">
-<label>Problem link<input type="url" name="url" required placeholder="https://leetcode.com/problems/…" maxlength="500"></label>
-<label>Problem name<input name="title" required maxlength="110" placeholder="Two Sum"></label></div>
-<div class="trio"><label>Topic <small>optional</small><input name="topic" maxlength="80" placeholder="Arrays"></label>
-<label>Language<select name="language"></select></label>
-<label>Result<select name="verdict" required><option value="">Choose result</option><option>Accepted</option><option>Wrong answer</option><option>Time limit</option><option>Runtime error</option><option>Compile error</option><option>Memory limit</option><option>Unfinished</option></select></label></div>
-<label>Your code<textarea spellcheck="false" name="code" maxlength="150000" rows="7" required placeholder="Paste your own solution or attempt here"></textarea></label>
-<details><summary>Any notes? <small>optional</small></summary>
-<div class="pair"><label>How did you solve it?<select name="assistance"><option>Assistance unknown</option><option>Independently</option><option>With a hint</option><option>With an editorial</option><option>With AI</option><option>With a mentor</option></select></label>
-<label>Confidence<select name="confidence"><option>Confidence unknown</option><option>Still learning</option><option>Getting there</option><option>Can explain it</option></select></label></div>
-<label>Reflection<textarea name="notes" rows="3" maxlength="4000" placeholder="What clicked? Where did you get stuck?"></textarea></label></details>
-<div class="line"><label class="check"><input type="checkbox" name="revision"> Review later</label><button class="primary" id="submit">Save & sync ↗</button></div>
-<p id="where"></p>
+<form id="attempt" class="panel">
+<div class="problem"><input type="url" name="url" required maxlength="500" aria-label="Problem link" placeholder="Paste a LeetCode or TakeUForward link…">
+<input name="title" required maxlength="110" aria-label="Problem name" placeholder="Problem name"><span class="tag" id="platform">LeetCode / TUF</span></div>
+<div class="editor"><textarea spellcheck="false" name="code" maxlength="150000" required aria-label="Your code" placeholder="Paste your own solution or attempt…"></textarea><select name="language" aria-label="Language"></select></div>
+<details><summary>Note</summary><div class="drawer">
+<textarea class="field" name="notes" rows="2" maxlength="4000" aria-label="Reflection" placeholder="What clicked, or what tripped you up?"></textarea>
+<div class="meta"><label>Help used<select class="field" name="assistance"><option>Assistance unknown</option><option>Independently</option><option>With a hint</option><option>With an editorial</option><option>With AI</option><option>With a mentor</option></select></label>
+<label>Confidence<select class="field" name="confidence"><option>Confidence unknown</option><option>Still learning</option><option>Getting there</option><option>Can explain it</option></select></label>
+<label>Topic<input class="field" name="topic" maxlength="80" placeholder="Arrays"></label></div></div></details>
+<div class="head bar"><div class="verdicts" role="group" aria-label="Result"><div class="more"><span>More…</span><select name="verdict" required aria-label="Result"><option value="">Choose result</option><option>Accepted</option><option>Wrong answer</option><option>Time limit</option><option>Runtime error</option><option>Compile error</option><option>Memory limit</option><option>Unfinished</option></select></div></div>
+<div class="actions"><label class="star" title="Review later">★<input type="checkbox" name="revision" aria-label="Review later"></label><button class="primary" id="submit" title="Ctrl + Enter">Sync</button></div></div>
 </form>
+<p id="where" class="muted hint"></p>
 </section>
-<section id="settings" hidden>
-<div class="card" id="reloadCard" hidden>
-<h2>Reload AstraSync to enable TUF</h2>
-<p id="loadedVersion" class="warning"></p>
-<p>Save any unfinished edits first. Keep <strong>Developer mode</strong> on in your browser's extensions page, or the browser may disable AstraSync when it reloads. Reloading keeps your journal and settings. If your token is session-only, reconnect GitHub afterwards.</p>
-<button id="reloadExtension" type="button" class="primary">Reload AstraSync</button>
-</div>
-<div class="card"><div class="line"><h2>LeetCode auto-sync</h2><button id="autoToggle" type="button">Turn on</button></div>
-<p id="autoState"></p>
-<p>On practice pages, save the code you send with Submit to your connected repository when a new submission link appears. Each attempt includes failures. A 20-second countdown lets you check the detected result, add notes or cancel. If the result cannot be detected it saves as Unverified.</p>
-<p>Use only on your own practice account. Skip contests and shared computers. Automatic mode replaces reminders and snapshots while enabled.</p>
-<label class="check" id="consentLine"><input id="consent" type="checkbox"> I agree to automatically upload each matching submission, including public publication if my repository is public.</label>
-</div>
-<div class="card"><div class="line"><h2>TakeUForward auto-sync</h2><button id="tufToggle" type="button">Enable TUF</button></div>
-<p id="tufState"></p>
-<p>Experimental · Save your own code from matching TUF practice submissions. After a successful request you have 20 seconds to check the detected result, add notes or cancel. If the result cannot be detected it saves as Unverified. Use only where permitted.</p>
-<label class="check" id="tufConsentLine"><input id="tufConsent" type="checkbox"> I agree to upload every matching TUF attempt and notes automatically, including publishing them publicly if my repository is public.</label>
-</div>
-<div class="card"><div class="line"><h2>LeetCode prompts</h2><button type="button" id="enable">Enable</button></div>
-<p id="mode"></p><p>Open the popup on a submission page, including history links. The browser shares the URL only. Optionally arm your own snapshot from the problem popup before submitting.</p></div>
-<form id="setup" class="card">
-<div class="line"><h2>GitHub destination</h2><button type="button" id="lock">Pause &amp; forget</button></div><p id="auth" role="status"></p>
-<p>Choose an existing repository with at least one commit. A private practice repository keeps your code and reflections personal.</p>
-<label>Repository URL or owner/repository<input name="repo" required placeholder="https://github.com/your-name/practice.git"></label>
-<div class="pair"><label>Branch<input name="branch" required value="main"></label>
-<label>Folder inside your repository<input required name="folder" value="DSA/submissions"></label></div>
-<label>Fine-grained access token<input type="password" name="token" required autocomplete="off" placeholder="github_pat_…"></label>
-<p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token ↗</a> for only this repository. Set Contents to Read and write. The field clears after connection. Leave Remember off for session-only access.</p>
-<label class="check"><input name="remember" type="checkbox"> Remember on this device</label>
-<p>Only use this on a trusted profile. Anyone using this browser profile can sync. Pause &amp; forget removes the saved login.</p>
-<label class="check"><input name="publicOK" type="checkbox"> Allow publishing my code and notes to a public repository</label>
-<div class="line"><p>Checks write access with an unattached Git object. No test commit. Connecting resumes matching uploads.</p><button class="primary">Verify & connect →</button></div>
-</form>
-</section>
+
 <section id="journal" hidden>
-<div class="card"><div class="line"><h2>Last seven days</h2><button id="export">Export Markdown ↓</button></div>
-<div id="stats"></div><div id="activity" aria-label="Attempts over the last seven days"></div><p id="insight"></p><p id="pending"></p></div>
-<div class="card"><div class="line"><h2>Local history</h2><button id="retry">Retry sync ↻</button></div>
-<div class="pair"><input id="search" type="search" placeholder="Find a problem or topic" aria-label="Search journal"><select id="filter" aria-label="Filter journal"><option>All attempts</option><option>Review later</option><option>Queued</option><option>Synced</option><option>Accepted</option></select></div>
+<div class="panel week head"><div id="stats"></div>
+<div class="actions"><div id="activity" role="img"></div><button id="retry" type="button" class="outline">Retry sync ↻</button><button id="export" type="button" class="outline" title="Export the last seven days as Markdown">Weekly .md</button></div>
+<p class="muted"><span id="insight"></span> · <span id="pending"></span></p></div>
+<div class="panel"><div class="tools"><input id="search" type="search" placeholder="Filter problems, topics or notes…" aria-label="Search journal"><select id="filter" aria-label="Filter journal"><option>All attempts</option><option>Review later</option><option>Queued</option><option>Synced</option><option>Accepted</option></select></div>
 <div id="entries"></div></div>
 </section>
-<footer>AstraSync · Personal practice journal · Results are self-reported or detected from the judge</footer>
+
+<section id="settings" hidden>
+<div class="panel pad" id="reloadCard" hidden>
+<h2>Reload AstraSync to enable TUF</h2>
+<p id="loadedVersion" class="warning"></p>
+<p>Save any unfinished edits first. Keep <strong>Developer mode</strong> on in your browser's extensions page, or the browser may disable AstraSync when it reloads. Your journal and settings are kept. A session-only token must be entered again.</p>
+<button id="reloadExtension" type="button" class="primary">Reload AstraSync</button>
+</div>
+<form id="setup" class="panel pad">
+<div class="head"><h2>GitHub repository</h2><div class="actions"><span id="auth" class="muted" role="status"></span><button type="button" id="lock" title="Pause sync and erase the saved token">Pause &amp; forget</button></div></div>
+<div class="fields"><label>Repository<input class="field" name="repo" required placeholder="owner/repository"></label>
+<label>Branch<input class="field" name="branch" required value="main"></label>
+<label>Folder<input class="field" required name="folder" value="DSA/submissions"></label></div>
+<div><div class="split"><label for="token">Fine-grained token</label><a class="muted" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">New token (Contents: Read and write) ↗</a></div>
+<label><input class="field" id="token" type="password" name="token" required autocomplete="off" placeholder="github_pat_…"></label></div>
+<p class="muted">Use a repository with at least one commit, and limit the token to it. Connecting checks write access without making a commit, then resumes matching uploads.</p>
+<div class="foot"><div class="checks"><label class="check"><input name="remember" type="checkbox"> Remember on this device (trusted computers only)</label>
+<label class="check"><input name="publicOK" type="checkbox"> Allow publishing my code and notes to a public repository</label></div>
+<button class="primary">Verify &amp; connect</button></div>
+</form>
+<div class="panel pad">
+<div class="head"><h2>Automatic capture</h2><span class="muted">20 seconds to check, add a note or cancel</span></div>
+<div class="switch-row"><div><strong id="autoName">LeetCode auto-sync</strong>
+<p>Saves the code you Submit, with the judge's result. Failed attempts count too. Use your own account and skip contests.</p><p id="autoState"></p>
+<label class="check" id="consentLine"><input id="consent" type="checkbox"> Upload every matching submission automatically, publicly if my repository is public.</label></div>
+<button id="autoToggle" class="toggle" role="switch" aria-labelledby="autoName" type="button">Turn on</button></div>
+<div class="switch-row"><div><strong id="tufName">TakeUForward auto-sync</strong>
+<p>Experimental. Saves your own practice submissions the same way. Use only where permitted.</p><p id="tufState"></p>
+<label class="check" id="tufConsentLine"><input id="tufConsent" type="checkbox"> Upload every matching TUF attempt and its notes automatically, publicly if my repository is public.</label></div>
+<button id="tufToggle" class="toggle" role="switch" aria-labelledby="tufName" type="button">Enable TUF</button></div>
+<div class="switch-row"><div><strong id="promptName">LeetCode reminders</strong>
+<p>An alternative to auto-sync. Opens the popup on new submission links and reads only the URL.</p><p id="mode"></p></div>
+<button id="enable" class="toggle" role="switch" aria-labelledby="promptName" type="button">Enable</button></div>
+</div>
+</section>
+<footer class="muted">AstraSync <span id="version"></span> · Results are self-reported or detected from the judge</footer>
 </main></body></html>

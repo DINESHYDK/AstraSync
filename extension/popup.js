@@ -1,5 +1,6 @@
 import { problemLink, languages, sameTarget } from "./core.mjs";
 import { submission } from "./prompts.mjs";
+import { verdictPills } from "./ui.mjs";
 await chrome.runtime.sendMessage({ type: "ready" });
 const $ = (s) => document.querySelector(s);
 const { local, session } = chrome.storage;
@@ -50,7 +51,7 @@ function toggleLink(show) {
 $("#link").onclick = () => toggleLink($("#urlField").hidden);
 function identify() {
   const problem = problemLink(f.url.value);
-  $("#platform").textContent = problem?.platform || "Quick save";
+  $("#platform").textContent = problem?.platform || "";
   if (problem && (!f.title.value || f.title.value === f.title.dataset.auto)) {
     f.title.value = f.title.dataset.auto = problem.title.replace(/\b\w/g, (c) =>
       c.toUpperCase(),
@@ -60,16 +61,18 @@ function identify() {
 function lines() {
   $("#lines").textContent = f.code.value
     ? f.code.value.split("\n").length + " lines"
-    : "Ctrl + V";
+    : "";
 }
 f.url.oninput = identify;
 function fields() {
   return Object.fromEntries(new FormData(form));
 }
+const syncVerdict = verdictPills(f.verdict),
+  syncOutcome = verdictPills($("#outcome"));
 let savedId;
 async function init() {
   if (!target) {
-    $("#destination").textContent = "One place for your practice";
+    $("#destination").hidden = true;
     $("#welcome").hidden = false;
     return;
   }
@@ -81,7 +84,9 @@ async function init() {
     target.branch +
     " / " +
     target.folder +
-    (unlocked ? " · Connected" : " · Paused");
+    (unlocked ? "" : " · Paused");
+  $("#destination").title = $("#destination").textContent;
+  $("#destination").classList.toggle("warning", !target.private);
   const { autoTarget, tufTarget } = await local.get([
     "autoTarget",
     "tufTarget",
@@ -159,6 +164,7 @@ async function init() {
       if (key === "revision") f.revision.checked = true;
       else f[key].value = value;
     }
+    syncVerdict();
     form.querySelector("details").open = !!(f.notes.value || f.topic.value);
     identify();
   }
@@ -187,7 +193,7 @@ async function init() {
   }
   if (!f.title.value) f.url.focus();
   else if (!f.code.value) f.code.focus();
-  else f.verdict.focus();
+  else $("#capture .verdicts button").focus();
 }
 function remember() {
   if (!savedId)
@@ -310,22 +316,51 @@ async function review(entry) {
     detected = entry.detected,
     chosen = !!entry.chosen;
   $("#outcome").value = shown;
-  const tick = () =>
-    ($("#countdown").textContent =
-      "Auto-save in " +
-      Math.max(0, Math.ceil((entry.until - Date.now()) / 1000)) +
-      "s · " +
+  syncOutcome();
+  let until = entry.until,
+    hold;
+  const tick = () => {
+    const left = Math.max(0, until - Date.now());
+    $("#countdown").textContent = hold ? "Paused" : Math.ceil(left / 1000) + "s";
+    if (!hold) $("#timer").style.width = Math.min(100, left / 200) + "%";
+    $("#timer").classList.toggle("paused", !!hold);
+    $("#reviewMeta").textContent =
+      entry.platform +
+      " · " +
       entry.language +
       " · " +
       entry.code.split("\n").length +
       " lines" +
-      (detected ? " · Result detected" : ""));
+      (detected ? " · Result detected" : "");
+  };
+  $("#timer").hidden = false;
   tick();
   const clock = setInterval(tick, 300);
+  // While the note has focus, keep renewing the time that was left. If the
+  // popup closes, renewals stop and the countdown simply continues.
+  const note = $("#reflection");
+  note.onfocus = () => {
+    if (hold) return;
+    const remaining = until - Date.now();
+    const renew = () =>
+      chrome.runtime.sendMessage({ type: "hold", id: entry.id, remaining });
+    hold = setInterval(renew, 1000);
+    renew();
+    tick();
+  };
+  const resume = () => {
+    clearInterval(hold);
+    hold = null;
+  };
+  note.onblur = () => {
+    resume();
+    tick();
+  };
   const k = "attempt:" + entry.id;
   async function update() {
     const row = (await local.get(k))[k];
     if (row?.status === "reviewing") {
+      until = row.until;
       // Show a detected result unless the user already picked one.
       if (
         row.detected &&
@@ -334,12 +369,15 @@ async function review(entry) {
         $("#outcome").value === shown
       ) {
         $("#outcome").value = shown = row.verdict;
+        syncOutcome();
         detected = true;
         tick();
       }
       return;
     }
     clearInterval(clock);
+    resume();
+    $("#timer").hidden = true;
     panel.hidden = true;
     if (!row) {
       status("Cancelled. Nothing was uploaded.");

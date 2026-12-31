@@ -1,134 +1,178 @@
 body {
-  width: 416px;
-  font-size: 14px;
-  padding: 12px 16px 14px;
+  width: 376px;
   background: var(--surface);
+  font-size: 13px;
 }
-.top,
-.group,
-.actions {
+#timer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 2.5px;
+  width: 100%;
+  background: var(--ink);
+  transition: width 0.3s linear;
+}
+#timer.paused {
+  background: var(--warn);
+}
+.top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  padding: 11px 10px 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.top img {
+  border-radius: 5px;
 }
 .top strong {
-  font-size: 20px;
-  letter-spacing: -0.8px;
+  font-weight: 600;
+}
+#platform {
   flex: 1;
 }
-button {
-  font-size: 13px;
-  padding: 7px 12px;
+.top button {
+  padding: 4px 8px;
+  font-size: 12px;
 }
 #settings {
-  font-size: 19px;
+  font-size: 15px;
   line-height: 1;
-  width: 32px;
-  padding: 5px;
-}
-.banner {
-  background:
-    linear-gradient(90deg, #103e39 5%, #103e39df 44%, transparent 75%),
-    #103e39 url(trail.svg) right center/auto 100% no-repeat;
-  padding: 12px 14px;
-  margin: 12px 0;
-  border-radius: 15px;
-  color: #fff;
-}
-.banner b {
-  color: #ffdb81;
-  font-size: 16px;
 }
 #destination {
-  font-size: 12px;
-  width: 73%;
-  overflow-wrap: anywhere;
-  margin-top: 3px;
+  padding: 7px 14px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.group {
-  align-items: end;
-  margin-bottom: 9px;
-}
-.group label {
-  flex: 1;
-  min-width: 0;
-}
-#link {
-  margin-bottom: 3px;
-}
-#urlField {
-  margin-bottom: 8px;
-}
-label,
-summary {
-  font-size: 13px;
-}
-input,
-select,
-textarea {
-  font-size: 14px;
-  padding: 8px;
-  border-radius: 9px;
-  margin-top: 3px;
-}
-#code {
-  font:
-    13px/1.35 Consolas,
-    monospace;
-  padding: 10px;
-  max-height: 138px;
-}
-#lines,
-small {
-  font-size: 12px;
-  color: var(--muted);
-}
-details {
-  margin: 9px 0;
-  padding: 9px 0 0;
-}
-details > * {
-  margin-top: 8px;
-}
-summary {
-  margin: 0;
-}
-.actions {
-  position: sticky;
-  bottom: 0;
-  background: var(--surface);
-  padding: 9px 0 2px;
-  justify-content: space-between;
-}
-.primary {
-  font-size: 14px;
-  padding: 10px 20px;
-}
-#public {
-  color: light-dark(#953318, #ffb599);
-}
-#done > *,
-#welcome > * {
-  margin: 12px 0;
+#destination.warning {
+  color: var(--warn-ink);
 }
 #status {
-  padding: 8px 10px;
-  font-size: 13px;
-  background: var(--soft);
-  margin: 8px 0;
-  border-radius: 10px;
+  margin: 8px 14px 0;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  font-size: 12.5px;
   overflow-wrap: anywhere;
 }
 #status.error {
-  color: light-dark(#953318, #ffb599);
+  background: var(--err-soft);
+  color: var(--err-ink);
 }
-#review > * {
-  margin-top: 12px;
+#review,
+#welcome,
+#done {
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px 14px;
+}
+#welcome {
+  justify-items: start;
+}
+#welcome p {
+  color: var(--ink-secondary);
+}
+.head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
 }
 #reviewTitle {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 #countdown {
-  color: var(--accent);
-  font-weight: 650;
+  flex: none;
+  padding-top: 2px;
+  font: 12px var(--mono);
+  color: var(--ink-secondary);
+}
+.verdicts button,
+.more {
+  padding: 5px 9px;
+}
+.verdicts {
+  margin-left: -4px;
+}
+#capture {
+  padding-top: 8px;
+}
+#capture > :not(.editor, details, .bar) {
+  margin: 0 14px 8px;
+}
+.group {
+  display: flex;
+  gap: 6px;
+}
+#urlField {
+  display: block;
+}
+.editor {
+  border-block: 1px solid var(--border);
+}
+.editor select {
+  top: 8px;
+}
+.editor textarea {
+  min-height: 104px;
+  max-height: 180px;
+  padding: 10px 110px 10px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+#lines {
+  position: absolute;
+  right: 18px;
+  bottom: 6px;
+  font: 11px var(--mono);
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+#capture > .verdicts {
+  margin: 8px 10px;
+}
+summary {
+  padding: 7px 14px;
+}
+.drawer {
+  gap: 8px;
+  padding: 0 14px 12px;
+}
+.meta {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.drawer .field {
+  padding: 6px 9px;
+  font-size: 12.5px;
+}
+#public {
+  margin-top: 8px !important;
+  color: var(--warn-ink);
+}
+#auto {
+  margin-top: 8px !important;
+}
+.bar {
+  position: sticky;
+  bottom: 0;
+  padding: 9px 14px;
+  background: var(--surface);
+}
+#done .actions {
+  gap: 12px;
+}
+#done .kitsu {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+#message {
+  overflow-wrap: anywhere;
+}
+#done .foot {
+  padding-top: 10px;
 }

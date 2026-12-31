@@ -8,39 +8,36 @@
 <script type="module" src="popup.js"></script>
 </head>
 <body>
-<div class="top"><img width="30" height="30" src="48.png" alt=""><strong>AstraSync</strong><button id="journal">Journal ↗</button><button id="settings" aria-label="Open settings" title="Settings">⚙</button></div>
-<div class="banner"><img class="kitsu" src="kitsu.svg" alt=""><b id="platform">Quick save</b><div id="destination"></div></div>
+<div id="timer" hidden></div>
+<div class="top"><img width="20" height="20" src="48.png" alt=""><strong>AstraSync</strong><span id="platform" class="muted"></span><button id="journal">Journal ↗</button><button id="settings" aria-label="Open settings" title="Settings">⚙</button></div>
+<div id="destination" class="muted"></div>
 <div id="welcome" hidden>
 <h2>Where should we save?</h2>
-<p>Connect a GitHub repository, then open AstraSync on a LeetCode or Take U Forward problem.</p>
+<p>Connect a GitHub repository, then open AstraSync on a LeetCode or TakeUForward problem.</p>
 <button id="connect" class="primary">Connect GitHub ↗</button>
 </div>
 <div id="status" role="status" hidden></div>
 <section id="review" hidden>
-<h2 id="reviewTitle"></h2><p id="countdown"></p>
-<label>Result (optional)<select id="outcome"><option>Unverified</option><option>Accepted</option><option>Wrong answer</option><option>Time limit</option><option>Runtime error</option><option>Compile error</option><option>Memory limit</option></select></label>
-<label>Any notes?<textarea maxlength="4000" id="reflection" rows="3" placeholder="Optional · Save now to include your notes"></textarea></label>
-<label class="check"><input type="checkbox" id="revisit">Review later</label>
-<div class="actions"><button id="cancelAuto">Cancel upload</button><button id="saveAuto" class="primary">Save now ↗</button></div>
+<div class="head"><div><h2 id="reviewTitle"></h2><p id="reviewMeta" class="muted"></p></div><span id="countdown"></span></div>
+<div class="verdicts" role="group" aria-label="Result"><div class="more"><span>More…</span><select id="outcome" aria-label="Result"><option>Unverified</option><option>Accepted</option><option>Wrong answer</option><option>Time limit</option><option>Runtime error</option><option>Compile error</option><option>Memory limit</option></select></div></div>
+<textarea class="field" maxlength="4000" id="reflection" rows="2" aria-label="Notes" placeholder="Add a quick takeaway… (pauses the timer)"></textarea>
+<div class="head"><label class="star">★ Review later<input type="checkbox" id="revisit"></label><div class="actions"><button id="cancelAuto">Cancel</button><button id="saveAuto" class="primary">Save now</button></div></div>
 </section>
 <form id="capture" hidden>
-<div class="group"><label>Problem<input name="title" maxlength="110" required placeholder="Problem name"></label><button id="link" type="button" aria-expanded="false">Edit link</button></div>
-<label id="urlField">Problem URL<input type="url" name="url" maxlength="500" required placeholder="LeetCode or Take U Forward link"></label>
-<div class="group"><label>Result<select name="verdict" required><option value="">Choose result</option><option>Accepted</option><option>Wrong answer</option><option>Time limit</option><option>Runtime error</option><option>Compile error</option><option>Memory limit</option><option>Unfinished</option></select></label>
-<label>Language<select name="language"></select></label></div>
-<div class="line"><label for="code">Your code</label><span id="lines"></span></div>
-<textarea id="code" name="code" required maxlength="150000" rows="4" spellcheck="false" placeholder="Paste code here · Ctrl + V"></textarea>
-<details><summary>Any notes? <small>optional</small></summary>
-<label>Topic<input name="topic" maxlength="80" placeholder="Arrays"></label>
-<div class="group"><label>Help used<select name="assistance"><option>Assistance unknown</option><option>Independently</option><option>With a hint</option><option>With an editorial</option><option>With AI</option><option>With a mentor</option></select></label>
-<label>Confidence<select name="confidence"><option>Confidence unknown</option><option>Still learning</option><option>Getting there</option><option>Can explain it</option></select></label></div>
-<textarea name="notes" rows="2" maxlength="4000" aria-label="Reflection" placeholder="What clicked? What should you revisit?"></textarea>
-</details>
+<div class="group"><input class="field" name="title" maxlength="110" required aria-label="Problem name" placeholder="Problem name"><button id="link" type="button" aria-expanded="false">Edit link</button></div>
+<label id="urlField">Problem link<input class="field" type="url" name="url" maxlength="500" required placeholder="LeetCode or TakeUForward link"></label>
+<div class="editor"><textarea id="code" name="code" required maxlength="150000" rows="5" spellcheck="false" aria-label="Your code" placeholder="Paste code here…"></textarea><select name="language" aria-label="Language"></select><span id="lines"></span></div>
+<div class="verdicts" role="group" aria-label="Result"><div class="more"><span>More…</span><select name="verdict" required aria-label="Result"><option value="">Choose result</option><option>Accepted</option><option>Wrong answer</option><option>Time limit</option><option>Runtime error</option><option>Compile error</option><option>Memory limit</option><option>Unfinished</option></select></div></div>
+<details><summary>Note</summary><div class="drawer">
+<textarea class="field" name="notes" rows="2" maxlength="4000" aria-label="Reflection" placeholder="What clicked, or what tripped you up?"></textarea>
+<div class="meta"><label>Help used<select class="field" name="assistance"><option>Assistance unknown</option><option>Independently</option><option>With a hint</option><option>With an editorial</option><option>With AI</option><option>With a mentor</option></select></label>
+<label>Confidence<select class="field" name="confidence"><option>Confidence unknown</option><option>Still learning</option><option>Getting there</option><option>Can explain it</option></select></label></div>
+<input class="field" name="topic" maxlength="80" aria-label="Topic" placeholder="Topic, such as Arrays"></div></details>
 <label class="check" id="public" hidden><input type="checkbox" id="publish">Publish code and notes publicly</label>
-<div id="auto" hidden><button type="button" id="arm">Arm snapshot</button> <small>Next submission link · 10 min</small></div>
-<div class="actions"><label class="check"><input name="revision" type="checkbox">Review later</label>
-<button id="save" class="primary" title="Ctrl + Enter">Save & sync ↗</button></div>
+<div id="auto" hidden><button type="button" id="arm" class="outline">Arm snapshot</button> <small>Next submission link · 10 min</small></div>
+<div class="head bar"><label class="star">★ Review later<input name="revision" type="checkbox"></label>
+<button id="save" class="primary" title="Ctrl + Enter">Sync</button></div>
 </form>
-<div id="done" hidden><h2 id="result"></h2><p id="message"></p><a id="commit" hidden target="_blank" rel="noopener">View commit ↗</a>
-<div class="line"><button id="again">Another attempt</button><button id="retry" class="primary">Retry sync</button></div></div>
+<div id="done" hidden><div class="actions"><img class="kitsu" src="kitsu.svg" alt=""><div><h2 id="result"></h2><p id="message" class="muted"></p></div></div>
+<div class="head foot"><a id="commit" hidden target="_blank" rel="noopener">View commit ↗</a><button id="again">Another attempt</button><button id="retry" class="primary">Retry sync</button></div></div>
 </body></html>

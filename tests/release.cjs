@@ -3,6 +3,8 @@ const assert = require("node:assert/strict"),
   path = require("node:path"),
   os = require("node:os");
 const { chromium } = require("playwright-core");
+// Set ASTRA_PART to timer or rest to run the two halves side by side.
+const part = process.env.ASTRA_PART;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "astra-release-"));
 const ext = path.join(tmp, "extension");
 fs.cpSync("extension", ext, { recursive: true });
@@ -227,23 +229,26 @@ async function start() {
     );
     await close();
     assert.equal((await rows()).length, 1);
-    await submit("6002");
-    await review();
-    await page.evaluate(() => {
-      const w = chrome.extension.getViews({ type: "popup" })[0];
-      const field = w.document.querySelector("#reflection");
-      field.value = "my note";
-      field.dispatchEvent(new w.Event("input", { bubbles: true }));
-    });
-    await close();
-    await saved("6002", "Unverified");
-    assert.equal(
-      (await rows()).find((v) => v.submissionId === "6002").notes,
-      "my note",
-    );
+    if (part !== "rest") {
+      await submit("6002");
+      await review();
+      await page.evaluate(() => {
+        const w = chrome.extension.getViews({ type: "popup" })[0];
+        const field = w.document.querySelector("#reflection");
+        field.value = "my note";
+        field.dispatchEvent(new w.Event("input", { bubbles: true }));
+      });
+      await close();
+      await saved("6002", "Unverified");
+      assert.equal(
+        (await rows()).find((v) => v.submissionId === "6002").notes,
+        "my note",
+      );
+    }
     assert.ok(
       !JSON.stringify(await sw.evaluate(() => calls)).includes("discard me"),
     );
+    if (part === "timer") return console.log("Passed countdown auto-save.");
     await submit("6003");
     await review();
     await page.evaluate(() => {
@@ -300,6 +305,20 @@ async function start() {
     await close();
     await submit("6006");
     await review();
+    const until = async () =>
+      (await rows()).find((r) => r.submissionId === "6006").until;
+    const first = await until();
+    const note = (type) =>
+      page.evaluate((type) => {
+        const w = chrome.extension.getViews({ type: "popup" })[0];
+        const field = w.document.querySelector("#reflection");
+        field.dispatchEvent(new w.Event(type));
+        return w.document.querySelector("#countdown").textContent;
+      }, type);
+    assert.equal(await note("focus"), "Paused");
+    await page.waitForTimeout(2600);
+    assert.ok((await until()) - first > 1500);
+    assert.match(await note("blur"), /^\d+s$/);
     await page.evaluate(() => {
       const w = chrome.extension.getViews({ type: "popup" })[0];
       const field = w.document.querySelector("#outcome");
@@ -315,7 +334,7 @@ async function start() {
     console.log("Passed detected verdict and user override.");
     assert.equal(
       await sw.evaluate(() => calls.filter((c) => c[1] === "PATCH").length),
-      6,
+      part === "rest" ? 5 : 6,
     );
     await close();
     console.log(

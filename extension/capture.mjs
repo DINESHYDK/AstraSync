@@ -288,7 +288,9 @@ export function toast(text) {
     "position:fixed;z-index:2147483647;right:18px;bottom:34px;pointer-events:none";
   const panel = document.createElement("div");
   panel.style.cssText =
-    "font:600 14px/1.45 system-ui;color:#fff8e8;background:#103e39;border:1px solid #fbd687;border-radius:16px;padding:14px 20px;max-width:320px;box-shadow:0 4px 24px #0005";
+    "font:500 13px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;" +
+    "color:#f4f4f6;background:#121215;border:1px solid #2c2c35;border-radius:12px;" +
+    "padding:11px 16px;max-width:320px;box-shadow:0 12px 32px rgba(0,0,0,.35)";
   panel.textContent = "AstraSync · " + text;
   host.attachShadow({ mode: "closed" }).append(panel);
   document.documentElement.append(host);

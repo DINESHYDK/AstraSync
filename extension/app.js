@@ -8,9 +8,11 @@ import {
 const $ = (s) => document.querySelector(s);
 import { tufSites } from "./capture.mjs";
 import { sites } from "./prompts.mjs";
+import { dot, verdictPills } from "./ui.mjs";
 const { local, session } = chrome.storage;
 await chrome.runtime.sendMessage({ type: "ready" });
 const manifest = chrome.runtime.getManifest();
+$("#version").textContent = "v" + manifest.version;
 const declared = [
   ...(manifest.host_permissions || []),
   ...(manifest.optional_host_permissions || []),
@@ -33,9 +35,10 @@ async function modes() {
   const auto = !!sameTarget(state.autoTarget, state.target);
   $("#autoToggle").disabled = !auto && (!state.target || !connected);
   $("#autoToggle").textContent = auto ? "Turn off" : "Turn on";
+  $("#autoToggle").setAttribute("aria-checked", String(auto));
   $("#consentLine").hidden = auto;
   $("#enable").disabled = auto;
-  $("#enable").closest(".card").hidden = auto;
+  $("#enable").closest(".switch-row").hidden = auto;
   $("#autoState").textContent = state.target
     ? (auto ? "On" : "Off") +
       " · " +
@@ -46,7 +49,7 @@ async function modes() {
       state.target.branch +
       " / " +
       state.target.folder
-    : "Connect GitHub below to start.";
+    : "Connect GitHub first.";
   $("#autoState").classList.toggle(
     "warning",
     !!state.target && !state.target.private,
@@ -56,6 +59,7 @@ async function modes() {
   $("#tufToggle").disabled =
     !tuf && (needsReload || !state.target || !connected);
   $("#tufToggle").textContent = tuf ? "Disable TUF" : "Enable TUF";
+  $("#tufToggle").setAttribute("aria-checked", String(tuf));
   $("#tufConsentLine").hidden = tuf || needsReload;
   $("#tufState").textContent = $("#autoState").textContent.replace(
     /^(Off|On) /,
@@ -69,9 +73,10 @@ async function modes() {
     !!(await local.get("prompts")).prompts &&
     (await chrome.permissions.contains(sites));
   $("#enable").textContent = active ? "Disable" : "Enable";
+  $("#enable").setAttribute("aria-checked", String(active));
   $("#mode").textContent = active
     ? "On · New submission links open a reminder."
-    : "Off · Open AstraSync manually or enable submission reminders.";
+    : "Off";
 }
 $("#enable").onclick = async () => {
   try {
@@ -80,7 +85,7 @@ $("#enable").onclick = async () => {
       await chrome.permissions.remove(sites);
     } else if (await chrome.permissions.request(sites)) {
       await local.set({ prompts: true });
-    } else notice("Permission declined. Quick save is still available.", true);
+    } else notice("Permission declined. Manual capture still works.", true);
     await modes();
   } catch (e) {
     notice(e.message, true);
@@ -121,6 +126,7 @@ let target,
   rows = [],
   week = [],
   view;
+verdictPills(input.verdict);
 const original = problemLink(location.hash.slice(1));
 let dark =
   (await local.get("dark")).dark ??
@@ -182,16 +188,6 @@ function show(next) {
     section.hidden = section.id !== next;
   for (const b of document.querySelectorAll("nav button"))
     b.setAttribute("aria-pressed", b.dataset.view === next);
-  $("#headline").textContent = {
-    save: "Save an attempt",
-    journal: "Practice journal",
-    settings: "Connect GitHub",
-  }[next];
-  $("#eyebrow").textContent = {
-    save: "QUICK SAVE",
-    journal: "YOUR WEEK",
-    settings: "SETTINGS · v" + manifest.version,
-  }[next];
   if (next === "settings" && target) {
     local
       .get("remembered")
@@ -221,24 +217,28 @@ async function refresh() {
   $("#lock").hidden = !unlocked && !data.remembered;
   $("#auth").textContent = unlocked
     ? "Connected · " +
-      (data.remembered ? "Remembered on this device" : "Session only") +
-      " · The token is hidden."
-    : "Disconnected · Connect to upload pending attempts.";
+      (target.private ? "Private" : "Public") +
+      (data.remembered ? " · Remembered" : " · This session only")
+    : target
+      ? "Paused · Reconnect to upload"
+      : "Not connected";
   setup.elements.token.placeholder = unlocked
     ? "Connected · paste only to replace or reconnect"
     : "github_pat_…";
-  $("#connection").textContent = target
-    ? (unlocked ? "● " : "Paused · ") +
+  $("#repoLabel").textContent = target ? target.repo : "Connect GitHub →";
+  $("#connection").title = target
+    ? (unlocked ? "Connected · " : "Paused · ") +
       target.repo +
       " / " +
-      target.branch +
-      " ↗"
-    : "Choose a repository →";
+      target.branch
+    : "Choose a repository";
+  $("#repoDot").className = "dot " + (!target ? "muted" : unlocked ? "" : "warn");
   $("#submit").textContent = !target
-    ? "Set up GitHub →"
+    ? "Connect GitHub →"
     : unlocked
-      ? "Save & sync ↗"
+      ? "Sync"
       : "Save to queue";
+  if (target) node("kbd", "Ctrl ↵", $("#submit"));
   $("#submit").type = target ? "submit" : "button";
   $("#submit").onclick = target ? null : () => show("settings");
   $("#where").textContent = target
@@ -254,6 +254,15 @@ async function refresh() {
   $("#where").classList.toggle("warning", !!target && !target.private);
   draw();
 }
+function ago(date) {
+  const minutes = Math.floor((Date.now() - Date.parse(date)) / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return minutes + "m ago";
+  if (minutes < 1440) return Math.floor(minutes / 60) + "h ago";
+  return Math.floor(minutes / 1440) + "d ago";
+}
+// Rows the user opened or closed. Rows with an error start open.
+const toggled = new Map();
 function node(tag, content, parent) {
   const element = document.createElement(tag);
   element.textContent = content;
@@ -264,15 +273,15 @@ function draw() {
   const s = summary(week);
   $("#stats").replaceChildren();
   for (const [n, label] of [
-    [week.length, "Saves"],
-    [s.problems, "Problems"],
-    [s.accepted, "Accepted"],
-    [s.review, "For review"],
+    [week.length, week.length === 1 ? "save (7d)" : "saves (7d)"],
+    [s.accepted, "accepted"],
+    [s.review, "to review"],
   ]) {
     const div = node("div", "", $("#stats"));
     node("strong", n, div);
-    node("p", label, div);
+    node("span", label, div);
   }
+  $("#pip").textContent = rows.length || "";
   const chart = $("#activity");
   chart.replaceChildren();
   const buckets = Array.from({ length: 7 }, (_, i) => {
@@ -288,16 +297,18 @@ function draw() {
   });
   const max = Math.max(1, ...buckets.map((b) => b.count));
   for (const { end, count } of buckets) {
-    const item = node("div", "", chart);
-    node("strong", count, item);
-    const bar = node("div", "", item);
-    bar.style.height = 4 + (42 * count) / max + "px";
-    node(
-      "small",
-      new Date(end).toLocaleDateString(undefined, { weekday: "short" }),
-      item,
-    );
+    const bar = node("span", "", chart);
+    bar.classList.toggle("active", !!count);
+    bar.style.height = 5 + (19 * count) / max + "px";
+    bar.title =
+      new Date(end).toLocaleDateString(undefined, { weekday: "short" }) +
+      " · " +
+      count;
   }
+  chart.setAttribute(
+    "aria-label",
+    "Saves per day, oldest first: " + buckets.map((b) => b.count).join(", "),
+  );
   const independent = week.filter(
     (r) => r.assistance === "Independently",
   ).length;
@@ -305,7 +316,6 @@ function draw() {
     (r) => r.assistance === "Assistance unknown",
   ).length;
   $("#insight").textContent =
-    "Rolling 24-hour totals · " +
     independent +
     " independent · " +
     (week.length - independent - unknown) +
@@ -319,7 +329,7 @@ function draw() {
     : "All local attempts are synced.";
   if (!rows.length) $("#pending").textContent = "No attempts saved yet.";
   $("#export").disabled = !week.length;
-  $("#retry").disabled = !rows.some((r) => r.status === "queued");
+  $("#retry").disabled = $("#retry").hidden = !pending.length;
   const search = $("#search").value.toLowerCase(),
     filter = $("#filter").value;
   const list = $("#entries");
@@ -341,20 +351,59 @@ function draw() {
     )
       continue;
     const item = node("article", "", list);
-    node("h3", row.title + (row.revision ? "  ☆" : ""), item);
+    const open = toggled.get(row.id) ?? !!row.error;
+    const head = node("button", "", item);
+    head.type = "button";
+    head.className = "row";
+    head.setAttribute("aria-expanded", String(open));
+    const left = node("span", "", head),
+      right = node("span", "", head);
+    const mark = dot(row.verdict);
+    mark.title = row.verdict;
+    left.append(mark);
+    node("strong", row.title, left);
+    node(
+      "em",
+      [row.platform, row.language, row.topic].filter(Boolean).join(" · "),
+      left,
+    );
+    if (row.revision) {
+      const flag = node("span", "★", right);
+      flag.className = "flag";
+      flag.title = "Review later";
+    }
+    if (row.status === "synced")
+      node("code", (row.commit || "synced").slice(0, 7), right);
+    else
+      node("span", row.error ? "needs attention" : row.status, right).className =
+        row.error ? "failed" : "queued";
+    node("span", ago(row.created), right).title = new Date(
+      row.created,
+    ).toLocaleString();
+    const detail = node("div", "", item);
+    detail.className = "detail" + (open ? " open" : "");
+    detail.inert = !open;
+    head.onclick = () => {
+      const next = detail.inert;
+      toggled.set(row.id, next);
+      detail.inert = !next;
+      detail.classList.toggle("open", next);
+      head.setAttribute("aria-expanded", String(next));
+    };
+    const body = node("div", "", detail);
+    if (row.error) node("p", row.error, body).className = "failure";
+    if (row.notes) node("p", row.notes, body).className = "note";
     node(
       "p",
       [
-        new Date(row.created).toLocaleString(),
-        row.platform,
-        row.topic,
         row.verdict,
         row.assistance,
         row.confidence,
+        new Date(row.created).toLocaleString(),
       ]
         .filter(Boolean)
         .join(" · "),
-      item,
+      body,
     );
     node(
       "p",
@@ -365,10 +414,11 @@ function draw() {
         row.target.branch +
         " / " +
         row.target.folder,
-      item,
+      body,
     );
-    if (row.notes) node("p", row.notes, item);
-    if (row.error) node("p", row.error, item).className = "warning";
+    if (row.code) node("pre", row.code, body).tabIndex = 0;
+    const links = node("div", "", body);
+    links.className = "links";
     for (const [label, url] of [
       ["Problem ↗", row.url],
       [
@@ -378,15 +428,17 @@ function draw() {
       ],
     ]) {
       if (!url) continue;
-      const a = node("a", label, item);
+      const a = node("a", label, links);
       a.href = url;
       a.target = "_blank";
       a.rel = "noopener";
     }
     if (row.code)
-      node("button", "Download code", item).onclick = () =>
+      node("button", "Download code", links).onclick = () =>
         download("solution." + row.language, row.code);
-    node("button", "Remove locally", item).onclick = () => {
+    const remove = node("button", "Remove locally", links);
+    remove.className = "danger";
+    remove.onclick = () => {
       if (
         confirm(
           row.code
@@ -404,7 +456,7 @@ function draw() {
         ? "No matching attempts."
         : "Your first saved attempt will appear here.",
       list,
-    );
+    ).className = "empty";
 }
 async function request(message, success) {
   try {
@@ -431,6 +483,12 @@ setup.onsubmit = async (e) => {
 };
 setup.elements.repo.oninput = () => {
   setup.elements.publicOK.checked = false;
+};
+attempt.onkeydown = (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+    e.preventDefault();
+    if (!$("#submit").disabled) $("#submit").click();
+  }
 };
 attempt.onsubmit = async (e) => {
   e.preventDefault();

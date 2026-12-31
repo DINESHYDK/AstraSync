@@ -157,6 +157,15 @@ async function handle(m) {
       });
     return "Updated";
   }
+  if (m.type === "hold") {
+    const k = key(m.id),
+      row = (await local.get(k))[k];
+    if (row?.status === "reviewing") {
+      const left = Math.min(20000, Math.max(2000, Number(m.remaining) || 0));
+      await local.set({ [k]: { ...row, until: Date.now() + left } });
+    }
+    return "Held";
+  }
   if (m.type === "finishAuto") return finalize(m.id, m.action, m.data);
   if (m.type === "ready") return { ready: true };
   if (m.type === "save" && m.tabId) await session.remove("armed:" + m.tabId);
@@ -436,7 +445,7 @@ async function startCapture(e) {
         .executeScript({
           target: { tabId: tab.id },
           func: toast,
-          args: ["Could not capture this attempt. Use Quick save."],
+          args: ["Could not capture this attempt. Save it from the AstraSync icon."],
         })
         .catch(() => {});
     }
@@ -545,8 +554,7 @@ async function beginReview(tabId, row, item) {
   row.status = "reviewing";
   row.until = Date.now() + 20000;
   await local.set({ [key(row.id)]: row });
-  await chrome.alarms.create("finish:" + row.id, { when: row.until });
-  setTimeout(() => serialize(() => finalize(row.id, "timer")), 20100);
+  await countdown(row);
   const tab = await chrome.tabs.get(tabId);
   if (
     !tab.active ||
@@ -565,6 +573,22 @@ async function beginReview(tabId, row, item) {
     })
     .catch(() => {});
   chrome.action.openPopup({ windowId: tab.windowId }).catch(() => {});
+}
+const timers = new Map();
+// The alarm is a fallback in case the browser stops this worker early.
+async function countdown({ id, until }) {
+  clearTimeout(timers.get(id));
+  timers.set(
+    id,
+    setTimeout(
+      () => {
+        timers.delete(id);
+        serialize(() => finalize(id, "timer"));
+      },
+      until - Date.now() + 100,
+    ),
+  );
+  await chrome.alarms.create("finish:" + id, { when: until });
 }
 async function finalize(id, action, fields = {}) {
   const slot = key(id);
@@ -587,7 +611,7 @@ async function finalize(id, action, fields = {}) {
     return "Cancelled";
   }
   if (action === "timer" && row.until > Date.now()) {
-    await chrome.alarms.create("finish:" + id, { when: row.until });
+    await countdown(row);
     return;
   }
   const updated = await record(
@@ -622,7 +646,7 @@ chrome.alarms.onAlarm.addListener((a) => {
             .executeScript({
               target: { tabId },
               func: toast,
-              args: ["No matching submission link. Use Quick save."],
+              args: ["No matching submission link. Save it from the AstraSync icon."],
             })
             .catch(() => {});
       }
