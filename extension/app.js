@@ -10,6 +10,23 @@ import { tufSites } from "./capture.mjs";
 import { sites } from "./prompts.mjs";
 const { local, session } = chrome.storage;
 await chrome.runtime.sendMessage({ type: "ready" });
+const manifest = chrome.runtime.getManifest();
+const declared = [
+  ...(manifest.host_permissions || []),
+  ...(manifest.optional_host_permissions || []),
+];
+const needsReload = !tufSites.origins.every((origin) =>
+  declared.includes(origin),
+);
+$("#reloadCard").hidden = !needsReload;
+$("#loadedVersion").textContent =
+  "Your browser is using AstraSync " +
+  manifest.version +
+  " without the TUF permission. Reload to read the updated extension files.";
+$("#reloadExtension").onclick = async () => {
+  await local.set({ reopenSettingsAt: Date.now() });
+  chrome.runtime.reload();
+};
 async function modes() {
   const state = await local.get(["target", "autoTarget", "tufTarget"]);
   const connected = !!(await session.get("token")).token;
@@ -36,9 +53,10 @@ async function modes() {
   );
 
   const tuf = !!sameTarget(state.tufTarget, state.target);
-  $("#tufToggle").disabled = !tuf && (!state.target || !connected);
+  $("#tufToggle").disabled =
+    !tuf && (needsReload || !state.target || !connected);
   $("#tufToggle").textContent = tuf ? "Disable TUF" : "Enable TUF";
-  $("#tufConsentLine").hidden = tuf;
+  $("#tufConsentLine").hidden = tuf || needsReload;
   $("#tufState").textContent = $("#autoState").textContent.replace(
     /^(Off|On) /,
     tuf ? "On " : "Off ",
@@ -172,7 +190,7 @@ function show(next) {
   $("#eyebrow").textContent = {
     save: "QUICK SAVE",
     journal: "YOUR WEEK",
-    settings: "SETTINGS",
+    settings: "SETTINGS · v" + manifest.version,
   }[next];
   if (next === "settings" && target) {
     local
@@ -188,7 +206,10 @@ for (const b of document.querySelectorAll("[data-view]"))
   b.onclick = () => show(b.dataset.view);
 async function refresh() {
   const data = await local.get(null);
-  if (!sameTarget(target, data.target)) consent.checked = false;
+  if (!sameTarget(target, data.target)) {
+    $("#consent").checked = false;
+    $("#tufConsent").checked = false;
+  }
   target = data.target;
   await modes();
   unlocked = !!(await session.get("token")).token;

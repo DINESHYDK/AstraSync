@@ -1,11 +1,13 @@
-# Test AstraSync 0.5.0
+# Test AstraSync 0.5.1
 
 ## 1. Upgrade without losing your queue
 
 - [ ] In the old Journal, download any queued code and copy its notes as a backup. Record the extension ID and path shown in Chrome's extension details.
 - [ ] Update the same checkout with `git pull --ff-only` or copy the new extension files over that same folder. Keep the folder location and Chrome profile unchanged. Do **not** uninstall or remove the old extension.
-- [ ] Close old AstraSync tabs. Open `chrome://extensions`, enable Developer mode and click the circular **Reload** icon on AstraSync. Confirm **0.5.0** and the same ID. Restarting the browser alone can leave the old worker running.
+- [ ] Close old AstraSync tabs. Open `chrome://extensions`, enable Developer mode and click the circular **Reload** icon on AstraSync. Confirm **0.5.1** and the same ID. Restarting the browser alone can leave the old worker running.
 - [ ] Click the pinned icon. A popup should open over the active page. Click Journal and confirm previous entries remain. Check every queued entry before reconnecting. Reconnecting will retry pending uploads to the matching destination, including previously approved public submissions.
+
+- [ ] If Settings shows **Reload AstraSync to enable TUF**, keep Developer mode on and click **Reload AstraSync**. Settings should reopen as **v0.5.1** without the card. Reconnect GitHub if the token was session-only, then choose **Enable TUF** and approve the browser's site access prompt.
 
 ## 2. Verify a real write
 

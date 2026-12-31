@@ -36,6 +36,12 @@
 </form>
 </section>
 <section id="settings" hidden>
+<div class="card" id="reloadCard" hidden>
+<h2>Reload AstraSync to enable TUF</h2>
+<p id="loadedVersion" class="warning"></p>
+<p>Save any unfinished edits first. Keep <strong>Developer mode</strong> on in your browser's extensions page, or the browser may disable AstraSync when it reloads. Reloading keeps your journal and settings. If your token is session-only, reconnect GitHub afterwards.</p>
+<button id="reloadExtension" type="button" class="primary">Reload AstraSync</button>
+</div>
 <div class="card"><div class="line"><h2>LeetCode auto-sync</h2><button id="autoToggle" type="button">Turn on</button></div>
 <p id="autoState"></p>
 <p>On practice pages, save the code you send with Submit to your connected repository when a new submission link appears. Each attempt includes failures. A 20-second countdown lets you edit the verdict, add notes or cancel. Without a verdict it saves as Unverified.</p>

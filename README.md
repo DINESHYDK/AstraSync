@@ -1,4 +1,4 @@
-# AstraSync 0.5.0
+# AstraSync 0.5.1
 
 [Run the release checklist](TESTING.md) · [Privacy](PRIVACY.md)
 
@@ -35,6 +35,8 @@ The extension source and your practice submissions belong in separate repositori
 This feature is experimental. It matches an outgoing practice Submit POST and a new numeric submission URL in the same tab within 90 seconds. It does not call LeetCode APIs or read cookies. Run, history navigation alone, and contest paths are excluded. Avoid browsing history while a submission is in flight. If the site changes its request format, the URL stays unchanged or the site permission is blocked, use Quick save. Follow the platform and contest rules.
 
 ## Automatic TakeUForward practice sync (experimental)
+
+If you see **Reload AstraSync** in Settings, save unfinished work, check that **Developer mode** is on at `brave://extensions` or `chrome://extensions`, and click it. With Developer mode off, the browser may disable AstraSync instead of reloading it. If that happens, turn Developer mode on and enable AstraSync again. The browser is still using an earlier permission list. Alternatively, reload the extension at `brave://extensions` or `chrome://extensions` and reopen Settings. Refreshing a tab alone does not reload permissions.
 
 1. In Settings, verify the destination under **TakeUForward auto-sync**. Check the sharing box, choose **Enable TUF** and grant access to takeuforward.org and its subdomains. This setting is independent of LeetCode. Use your own account and only where permitted by [TUF rules](https://takeuforward.org/terms-and-conditions).
 2. Submit your own code from an active regular tab at `/practice/<track>/<problem>`. Stay on that problem. A matching JSON POST to a TUF path ending in `/judge/submit` with `usercode` and a 2xx response starts the same 20-second review. Choose a verdict or leave **Unverified**. Open the toolbar icon during the countdown if needed. Closing the popup still allows the upload.
@@ -89,7 +91,7 @@ Suggested prompt for a mentor with permission to read this history
 
 ## Development
 
-Run `node --test tests/core.test.mjs tests/capture.test.mjs` with Node 22 or newer. For the browser smoke test install `playwright-core` locally, set `CHROMIUM_PATH` to a Chromium executable supporting unpacked extensions and run `node tests/browser.cjs`. It uses a fresh profile, a fake token and a simulated GitHub API. Run `node tests/upgrade.cjs` from a Git checkout containing commit `e9915ac` to test a real Chrome profile upgrade. Run `node tests/release.cjs` to simulate an optional site grant, local submission navigation, a remembered token and snapshot uploads across browser restarts. No test pushes to a real practice repository.
+Run `node --test tests/core.test.mjs tests/capture.test.mjs` with Node 22 or newer. For the browser smoke test install `playwright-core` locally, set `CHROMIUM_PATH` to a Chromium executable supporting unpacked extensions and run `node tests/browser.cjs`. It uses a fresh profile, a fake token and a simulated GitHub API. Run `node tests/upgrade.cjs` from a Git checkout containing commit `e9915ac` to test a real Chrome profile upgrade. Run `node tests/permissions.cjs` to test the Settings reload button when the browser still has an older permission list. Run `node tests/release.cjs` to simulate an optional site grant, local submission navigation, a remembered token and snapshot uploads across browser restarts. No test pushes to a real practice repository.
 
 ## Artwork
 

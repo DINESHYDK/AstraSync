@@ -25,6 +25,14 @@ const restored = (async () => {
 chrome.runtime.onStartup.addListener(() => restored.then(drain));
 
 chrome.runtime.onInstalled.addListener(async () => {
+  const { reopenSettingsAt } = await local.get("reopenSettingsAt");
+  if (reopenSettingsAt) {
+    await local.remove("reopenSettingsAt");
+    if (Date.now() - reopenSettingsAt < 60000)
+      await chrome.tabs.create({
+        url: chrome.runtime.getURL("index.html#settings"),
+      });
+  }
   await chrome.contextMenus.removeAll();
   chrome.contextMenus.create({
     id: "capture",
